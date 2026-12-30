@@ -1,0 +1,26 @@
+{
+  "AMA Supercross (2024+)": {
+    "description": "Official 2024+ Monster Energy AMA Supercross Main Event points (25-22-20-18-17...1, 22nd=0)",
+    "points": [25, 22, 20, 18, 17, 16, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0],
+    "drop_worst_rounds": 0,
+    "apply_event_multiplier": true
+  },
+  "AMA Supercross (2023)": {
+    "description": "Official 2023 AMA Supercross Main Event points (26-23-21-19-18...1)",
+    "points": [26, 23, 21, 19, 18, 17, 16, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1],
+    "drop_worst_rounds": 0,
+    "apply_event_multiplier": false
+  },
+  "F1 Modern (Top 10)": {
+    "description": "Formula 1 top-10 points scale",
+    "points": [25, 18, 15, 12, 10, 8, 6, 4, 2, 1],
+    "drop_worst_rounds": 0,
+    "apply_event_multiplier": false
+  },
+  "MotoGP (Top 15)": {
+    "description": "MotoGP Grand Prix top-15 points scale",
+    "points": [25, 20, 16, 13, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1],
+    "drop_worst_rounds": 0,
+    "apply_event_multiplier": false
+  }
+}

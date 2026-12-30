@@ -1,0 +1,715 @@
+@import "tailwindcss";
+
+/*
+ * Dual-theme design tokens for sxstats.
+ * Light mode: cool studio canvas (#F3F5F8), crisp white floating cards (#FFFFFF) with soft ambient shadows.
+ * Dark mode: deep matte obsidian (#08090C), tonal charcoal layers (#111318, #171A21) without heavy borders.
+ */
+
+:root,
+html[data-theme="light"] {
+  color-scheme: light;
+
+  /* Core studio surfaces */
+  --sx-canvas: #f3f5f8;
+  --sx-surface: #ffffff;
+  --sx-surface-elevated: #ffffff;
+  --sx-surface-subtle: #e9edf2;
+  --sx-well: #f4f6f9;
+  --sx-surface-hover: #dfe5ec;
+  --sx-surface-wash: rgba(17, 19, 24, 0.045);
+  --sx-glide-bg: rgba(17, 19, 24, 0.088);
+  --sx-glide-ring: rgba(17, 19, 24, 0.14);
+  --sx-glide-accent: #111318;
+  --sx-glide-shadow: 0 4px 14px -6px rgba(17, 19, 24, 0.18);
+  --sx-rail-bg: #ffffff;
+  --sx-scrim: rgba(17, 19, 24, 0.28);
+
+  /* Ink hierarchy (all >= 4.5:1 on both canvas and surface) */
+  --sx-ink: #111318;
+  --sx-ink-2: #485060;
+  --sx-ink-3: #616a7b;
+
+  /* High-contrast active capsule & floating pill tooltip */
+  --sx-pill-active-bg: #111318;
+  --sx-pill-active-ink: #ffffff;
+  --sx-tooltip-bg: #111318;
+  --sx-tooltip-ink: #f5f7fa;
+  --sx-tooltip-muted: #a6afbf;
+
+  /* Dividers & ambient elevation (no heavy 1px card boxes) */
+  --sx-divider-soft: rgba(17, 19, 24, 0.07);
+  --sx-divider-track: rgba(17, 19, 24, 0.11);
+  --sx-shadow-card: 0 1px 2px rgba(17, 19, 24, 0.03), 0 14px 34px -12px rgba(17, 19, 24, 0.08);
+  --sx-shadow-rail: 0 2px 6px rgba(17, 19, 24, 0.04), 0 16px 36px -14px rgba(17, 19, 24, 0.1);
+  --sx-shadow-capsule: 0 1px 2px rgba(17, 19, 24, 0.04), 0 6px 18px -8px rgba(17, 19, 24, 0.09);
+  --sx-shadow-float: 0 12px 28px -8px rgba(17, 19, 24, 0.26), 0 2px 6px rgba(17, 19, 24, 0.14);
+
+  /* Bespoke telemetry chart tokens */
+  --sx-chart-leader: #111318;
+  --sx-chart-leader-fill-top: rgba(17, 19, 24, 0.14);
+  --sx-chart-leader-fill-bottom: rgba(17, 19, 24, 0);
+  --sx-chart-p2: #768092;
+  --sx-chart-guide: rgba(17, 19, 24, 0.16);
+  --sx-chart-axis: #616a7b;
+
+  /* Precision segmented tick-bar meters */
+  --sx-meter-active: #111318;
+  --sx-meter-secondary: #3b63a8;
+  --sx-meter-idle: rgba(17, 19, 24, 0.11);
+
+  /* Dot-matrix season form tiers (restrained, editorial) */
+  --sx-tier-win: #111318;
+  --sx-tier-podium: #b97d10;
+  --sx-tier-top5: #2563eb;
+  --sx-tier-top10: #8791a3;
+  --sx-tier-mid: rgba(17, 19, 24, 0.2);
+  --sx-tier-dnf: #c43c35;
+  --sx-tier-empty: rgba(17, 19, 24, 0.08);
+  --sx-tier-ring: rgba(17, 19, 24, 0.45);
+
+  /* Editorial semantic accents */
+  --sx-accent: #1d4ed8;
+  --sx-accent-bg: rgba(29, 78, 216, 0.1);
+  --sx-green: #16793b;
+  --sx-green-bg: rgba(22, 121, 59, 0.1);
+  --sx-amber: #9a5d07;
+  --sx-amber-bg: rgba(154, 93, 7, 0.11);
+  --sx-red: #b42318;
+  --sx-red-bg: rgba(180, 35, 24, 0.1);
+  --sx-red-plate-bg: #b42318;
+  --sx-red-plate-ink: #ffffff;
+  --sx-hover-ring: rgba(17, 19, 24, 0.24);
+
+  /* Number plate tokens (light surfaces) */
+  --sx-plate-450-bg: #ffffff;
+  --sx-plate-450-ink: #111318;
+  --sx-plate-450-ring: rgba(17, 19, 24, 0.16);
+  --sx-plate-250-bg: #151820;
+  --sx-plate-250-ink: #f5f7fa;
+  --sx-plate-250-ring: rgba(17, 19, 24, 0.18);
+
+  /* Interactive US Tour Map tokens (light surfaces) */
+  --sx-map-land: #e6ebf1;
+  --sx-map-land-stroke: #ffffff;
+  --sx-map-route: rgba(17, 19, 24, 0.3);
+  --sx-map-route-active: #111318;
+  --sx-map-pin-bg: #ffffff;
+  --sx-map-pin-ink: #111318;
+  --sx-map-pin-ring: rgba(17, 19, 24, 0.45);
+
+  /* Track Sector Explorer tokens (light surfaces) */
+  --sx-track-base: #e7ecf2;
+  --sx-track-ribbon: #cbd4e1;
+  --sx-track-ribbon-hot: #94a3b8;
+  --sx-track-ribbon-active: #111318;
+  --sx-track-label-bg: #ffffff;
+  --sx-track-label-ink: #111318;
+  --sx-track-divider: #f3f5f8;
+
+  /* Curated ECharts multi-series palette (light surfaces) */
+  --sx-series-1: #111318;
+  --sx-series-2: #2563eb;
+  --sx-series-3: #d6680a;
+  --sx-series-4: #1b8c42;
+  --sx-series-5: #b82937;
+  --sx-series-6: #6d28d9;
+  --sx-series-7: #0e7490;
+  --sx-series-8: #8791a3;
+
+  /* Sector heatmap gradient stops (light surfaces) */
+  --sx-heat-low: #dcfce7;
+  --sx-heat-mid: #fef3c7;
+  --sx-heat-high: #fee2e2;
+  --sx-heat-ink: #111318;
+
+  /* Restrained OEM indicators (calibrated for crisp readability on light surfaces) */
+  --sx-oem-honda: #d1382f;
+  --sx-oem-yamaha: #1e62d0;
+  --sx-oem-ktm: #d6680a;
+  --sx-oem-kawasaki: #1b8c42;
+  --sx-oem-husqvarna: #626b7a;
+  --sx-oem-gasgas: #b82937;
+  --sx-oem-suzuki: #b58900;
+  --sx-oem-triumph: #0e7490;
+  --sx-oem-beta: #be123c;
+  --sx-oem-ducati: #b91c1c;
+  --sx-oem-stark: #6d28d9;
+  --sx-oem-other: #7a8394;
+
+  /* Backward-compatible aliases for untouched pages */
+  --sx-bg: var(--sx-canvas);
+  --sx-sidebar: var(--sx-rail-bg);
+  --sx-elevated: var(--sx-surface-subtle);
+  --sx-separator: rgba(17, 19, 24, 0.12);
+  --sx-separator-soft: rgba(17, 19, 24, 0.06);
+  --sx-label: var(--sx-ink);
+  --sx-label-2: var(--sx-ink-2);
+  --sx-label-3: var(--sx-ink-3);
+  --sx-accent-fill: var(--sx-pill-active-bg);
+  --sx-accent-text: var(--sx-accent);
+
+  /* Permanent typography tokens: Barlow Condensed (display) + Satoshi (UI) + JetBrains Mono (splits) */
+  --sx-font: "Satoshi", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --sx-font-display: "Barlow Condensed", "Satoshi", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --sx-font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --sx-display-weight: 700;
+  --sx-display-track: -0.005em;
+  --sx-hero-size: 72px;
+  --sx-pos-size: 32px;
+  --sx-venue-size: 30px;
+  --sx-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --sx-ease-liquid: cubic-bezier(0.22, 1.24, 0.36, 1);
+
+  /* Skeleton shimmer */
+  --sx-shimmer-a: rgba(17, 19, 24, 0.045);
+  --sx-shimmer-b: rgba(17, 19, 24, 0.095);
+  --sx-scrollbar: rgba(17, 19, 24, 0.18);
+  --sx-scrollbar-hover: rgba(17, 19, 24, 0.32);
+}
+
+html[data-theme="dark"] {
+  color-scheme: dark;
+
+  /* Core obsidian surfaces — tonal shifts only, zero widget outlines */
+  --sx-canvas: #08090c;
+  --sx-surface: #111318;
+  --sx-surface-elevated: #171a21;
+  --sx-surface-subtle: #171a21;
+  --sx-well: #171a21;
+  --sx-surface-hover: #20242d;
+  --sx-surface-wash: rgba(245, 247, 250, 0.055);
+  --sx-glide-bg: rgba(245, 247, 250, 0.118);
+  --sx-glide-ring: rgba(245, 247, 250, 0.2);
+  --sx-glide-accent: #f5f7fa;
+  --sx-glide-shadow: 0 6px 18px -6px rgba(0, 0, 0, 0.55);
+  --sx-rail-bg: #111318;
+  --sx-scrim: rgba(0, 0, 0, 0.68);
+
+  /* Ink hierarchy (all >= 4.5:1 on both #111318 and #171A21) */
+  --sx-ink: #f5f7fa;
+  --sx-ink-2: #a4acb9;
+  --sx-ink-3: #7e8797;
+
+  /* High-contrast active capsule & floating pill tooltip */
+  --sx-pill-active-bg: #f5f7fa;
+  --sx-pill-active-ink: #08090c;
+  --sx-tooltip-bg: #f5f7fa;
+  --sx-tooltip-ink: #08090c;
+  --sx-tooltip-muted: #4b5362;
+
+  /* Subtle internal dividers & deep grounding shadows */
+  --sx-divider-soft: rgba(245, 247, 250, 0.065);
+  --sx-divider-track: rgba(245, 247, 250, 0.12);
+  --sx-shadow-card: 0 18px 42px -28px rgba(0, 0, 0, 0.9);
+  --sx-shadow-rail: 0 18px 44px -18px rgba(0, 0, 0, 0.95);
+  --sx-shadow-capsule: 0 8px 24px -16px rgba(0, 0, 0, 0.9);
+  --sx-shadow-float: 0 16px 34px -12px rgba(0, 0, 0, 0.78), 0 2px 8px rgba(0, 0, 0, 0.48);
+
+  /* Bespoke telemetry chart tokens */
+  --sx-chart-leader: #f5f7fa;
+  --sx-chart-leader-fill-top: rgba(245, 247, 250, 0.18);
+  --sx-chart-leader-fill-bottom: rgba(245, 247, 250, 0);
+  --sx-chart-p2: #8a94a8;
+  --sx-chart-guide: rgba(245, 247, 250, 0.18);
+  --sx-chart-axis: #7e8797;
+
+  /* Precision segmented tick-bar meters */
+  --sx-meter-active: #f5f7fa;
+  --sx-meter-secondary: #8fb0f2;
+  --sx-meter-idle: rgba(245, 247, 250, 0.12);
+
+  /* Dot-matrix season form tiers (editorial dark tones) */
+  --sx-tier-win: #f5f7fa;
+  --sx-tier-podium: #e0b156;
+  --sx-tier-top5: #7ea6f8;
+  --sx-tier-top10: #6c7689;
+  --sx-tier-mid: rgba(245, 247, 250, 0.22);
+  --sx-tier-dnf: #e06c65;
+  --sx-tier-empty: rgba(245, 247, 250, 0.08);
+  --sx-tier-ring: rgba(245, 247, 250, 0.55);
+
+  /* Editorial semantic accents */
+  --sx-accent: #7ea6f8;
+  --sx-accent-bg: rgba(126, 166, 248, 0.14);
+  --sx-green: #4cd17a;
+  --sx-green-bg: rgba(76, 209, 122, 0.14);
+  --sx-amber: #e0b156;
+  --sx-amber-bg: rgba(224, 177, 86, 0.14);
+  --sx-red: #e06c65;
+  --sx-red-bg: rgba(224, 108, 101, 0.14);
+  --sx-red-plate-bg: #b8322a;
+  --sx-red-plate-ink: #f8fafc;
+  --sx-hover-ring: rgba(245, 247, 250, 0.34);
+
+  /* Number plate tokens (dark surfaces) */
+  --sx-plate-450-bg: #f1f4f8;
+  --sx-plate-450-ink: #111318;
+  --sx-plate-450-ring: rgba(245, 247, 250, 0.25);
+  --sx-plate-250-bg: #1c2029;
+  --sx-plate-250-ink: #f5f7fa;
+  --sx-plate-250-ring: rgba(245, 247, 250, 0.22);
+
+  /* Interactive US Tour Map tokens (dark surfaces) */
+  --sx-map-land: #1b2029;
+  --sx-map-land-stroke: #0e1015;
+  --sx-map-route: rgba(245, 247, 250, 0.28);
+  --sx-map-route-active: #f5f7fa;
+  --sx-map-pin-bg: #111318;
+  --sx-map-pin-ink: #f5f7fa;
+  --sx-map-pin-ring: rgba(245, 247, 250, 0.55);
+
+  /* Track Sector Explorer tokens (dark surfaces) */
+  --sx-track-base: #151922;
+  --sx-track-ribbon: #2a3140;
+  --sx-track-ribbon-hot: #475269;
+  --sx-track-ribbon-active: #f5f7fa;
+  --sx-track-label-bg: #111318;
+  --sx-track-label-ink: #f5f7fa;
+  --sx-track-divider: #0b0d12;
+
+  /* Curated ECharts multi-series palette (dark surfaces) */
+  --sx-series-1: #f5f7fa;
+  --sx-series-2: #6ea2f8;
+  --sx-series-3: #f09538;
+  --sx-series-4: #48c973;
+  --sx-series-5: #ef5a50;
+  --sx-series-6: #a78bfa;
+  --sx-series-7: #5cc3dd;
+  --sx-series-8: #8b94a5;
+
+  /* Sector heatmap gradient stops (dark surfaces) */
+  --sx-heat-low: #163222;
+  --sx-heat-mid: #3a3017;
+  --sx-heat-high: #4f1f1e;
+  --sx-heat-ink: #f5f7fa;
+
+  /* Restrained OEM indicators */
+  --sx-oem-honda: #ef5a50;
+  --sx-oem-yamaha: #5b9dff;
+  --sx-oem-ktm: #f09538;
+  --sx-oem-kawasaki: #48c973;
+  --sx-oem-husqvarna: #c2c9d4;
+  --sx-oem-gasgas: #d95a63;
+  --sx-oem-suzuki: #e2c044;
+  --sx-oem-triumph: #5cc3dd;
+  --sx-oem-beta: #e56b86;
+  --sx-oem-ducati: #dd5e5e;
+  --sx-oem-stark: #a78bfa;
+  --sx-oem-other: #8b94a5;
+
+  /* Backward-compatible aliases */
+  --sx-bg: var(--sx-canvas);
+  --sx-sidebar: var(--sx-rail-bg);
+  --sx-elevated: var(--sx-surface-elevated);
+  --sx-separator: rgba(245, 247, 250, 0.12);
+  --sx-separator-soft: rgba(245, 247, 250, 0.06);
+  --sx-label: var(--sx-ink);
+  --sx-label-2: var(--sx-ink-2);
+  --sx-label-3: var(--sx-ink-3);
+  --sx-accent-fill: var(--sx-pill-active-bg);
+  --sx-accent-text: var(--sx-accent);
+
+  --sx-shimmer-a: rgba(245, 247, 250, 0.05);
+  --sx-shimmer-b: rgba(245, 247, 250, 0.1);
+  --sx-scrollbar: rgba(245, 247, 250, 0.16);
+  --sx-scrollbar-hover: rgba(245, 247, 250, 0.3);
+}
+
+@layer base {
+  *, *::before, *::after {
+    box-sizing: border-box;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--sx-canvas);
+    color: var(--sx-ink);
+    font-family: var(--sx-font);
+    font-size: 14px;
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    transition: background-color 220ms var(--sx-ease), color 220ms var(--sx-ease);
+  }
+
+  button:focus-visible,
+  a:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    outline: 2px solid var(--sx-accent);
+    outline-offset: 2px;
+  }
+}
+
+.font-display {
+  font-family: var(--sx-font-display);
+}
+
+.font-mono-tab {
+  font-family: var(--sx-font-mono);
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings: "tnum" 1, "lnum" 1;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings: "tnum" 1, "lnum" 1;
+}
+
+/* Display hierarchy tuned for Barlow Condensed + Satoshi */
+/* Tailored display hierarchy so each motorsport face reveals its optical character */
+.sx-hero-num {
+  font-family: var(--sx-font-display);
+  font-weight: var(--sx-display-weight);
+  letter-spacing: var(--sx-display-track);
+  font-size: calc(var(--sx-hero-size) * 0.86);
+  line-height: 0.88;
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings: "tnum" 1, "lnum" 1;
+}
+@media (min-width: 640px) {
+  .sx-hero-num {
+    font-size: var(--sx-hero-size);
+  }
+}
+
+.sx-pos-num {
+  font-family: var(--sx-font-display);
+  font-weight: 600;
+  letter-spacing: var(--sx-display-track);
+  font-size: var(--sx-pos-size);
+  line-height: 1;
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings: "tnum" 1, "lnum" 1;
+}
+
+.sx-venue-title {
+  font-family: var(--sx-font-display);
+  font-weight: var(--sx-display-weight);
+  letter-spacing: var(--sx-display-track);
+  font-size: var(--sx-venue-size);
+  line-height: 1.06;
+}
+
+.sx-page-title {
+  font-family: var(--sx-font-display);
+  font-weight: var(--sx-display-weight);
+  letter-spacing: var(--sx-display-track);
+}
+
+/* Elastic GPU-composited liquid glide indicator (animated via Web Animations API) */
+.sx-glide-pill {
+  position: absolute;
+  pointer-events: none;
+  background: var(--sx-glide-bg);
+  box-shadow: inset 0 0 0 1px var(--sx-glide-ring), var(--sx-glide-shadow);
+  opacity: 0;
+  will-change: transform, width, height, opacity;
+  transition: opacity 160ms ease;
+}
+.sx-glide-pill[data-visible="true"] {
+  opacity: 1;
+}
+/* Crisp subtle left-edge broadcast cursor notch for vertical rider lists */
+.sx-glide-pill-ledger::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 22%;
+  bottom: 22%;
+  width: 2.5px;
+  border-radius: 999px;
+  background: var(--sx-glide-accent);
+  opacity: 0.72;
+}
+
+/* Overview & shell floating surfaces — soft shadow in Light, tonal shift in Dark, no 1px box borders */
+.sx-card {
+  background: var(--sx-surface);
+  border-radius: 22px;
+  box-shadow: var(--sx-shadow-card);
+  transition: background-color 220ms var(--sx-ease), box-shadow 220ms var(--sx-ease);
+}
+
+.sx-rail {
+  background: var(--sx-rail-bg);
+  border-radius: 24px;
+  box-shadow: var(--sx-shadow-rail);
+  transition: background-color 220ms var(--sx-ease), box-shadow 220ms var(--sx-ease);
+}
+
+.sx-capsule {
+  background: var(--sx-surface);
+  border-radius: 999px;
+  box-shadow: var(--sx-shadow-capsule);
+  transition: background-color 220ms var(--sx-ease), box-shadow 220ms var(--sx-ease);
+}
+
+.sx-no-scrollbar {
+  scrollbar-width: none;
+}
+.sx-no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Micro uppercase editorial label */
+.sx-kicker {
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--sx-ink-3);
+}
+
+/* Smooth GPU-composited view & panel entry transitions */
+@keyframes sx-enter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes sx-shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+.sx-enter {
+  animation: sx-enter 220ms var(--sx-ease) both;
+}
+
+/* Legacy helpers updated to match dual-theme Overview elevation (zero heavy 1px card boxes) */
+.sx-surface {
+  background: var(--sx-surface);
+  border-radius: 20px;
+  box-shadow: var(--sx-shadow-card);
+  transition: background-color 220ms var(--sx-ease), box-shadow 220ms var(--sx-ease);
+}
+
+.sx-surface-quiet {
+  background: var(--sx-surface);
+  border-radius: 20px;
+  box-shadow: var(--sx-shadow-card);
+}
+
+/* Unified theme-aware form controls matching Overview */
+.sx-field {
+  background: var(--sx-well);
+  color: var(--sx-ink);
+  border: 1px solid var(--sx-divider-soft);
+  border-radius: 12px;
+  transition: background-color 160ms var(--sx-ease), border-color 160ms var(--sx-ease), color 160ms var(--sx-ease);
+}
+.sx-field:hover {
+  border-color: var(--sx-divider-track);
+}
+.sx-field::placeholder {
+  color: var(--sx-ink-3);
+}
+.sx-field option {
+  background: var(--sx-surface);
+  color: var(--sx-ink);
+}
+
+.sx-checkbox {
+  appearance: none;
+  width: 15px;
+  height: 15px;
+  border-radius: 5px;
+  background: var(--sx-well);
+  border: 1.5px solid var(--sx-divider-track);
+  display: inline-grid;
+  place-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color 140ms var(--sx-ease), border-color 140ms var(--sx-ease);
+}
+.sx-checkbox::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  transform: scale(0);
+  background: var(--sx-pill-active-ink);
+  transition: transform 140ms var(--sx-ease);
+}
+.sx-checkbox:checked {
+  background: var(--sx-pill-active-bg);
+  border-color: var(--sx-pill-active-bg);
+}
+.sx-checkbox:checked::before {
+  transform: scale(1);
+}
+
+/* Custom minimal monochrome range slider matching Overview */
+.sx-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--sx-divider-track);
+  cursor: pointer;
+  outline: none;
+}
+.sx-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 999px;
+  background: var(--sx-pill-active-bg);
+  border: 2.5px solid var(--sx-surface);
+  box-shadow: var(--sx-shadow-capsule);
+  cursor: pointer;
+  transition: transform 140ms var(--sx-ease);
+}
+.sx-slider::-webkit-slider-thumb:hover {
+  transform: scale(1.12);
+}
+.sx-slider::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border-radius: 999px;
+  background: var(--sx-pill-active-bg);
+  border: 2.5px solid var(--sx-surface);
+  box-shadow: var(--sx-shadow-capsule);
+  cursor: pointer;
+}
+.sx-slider::-moz-range-track {
+  height: 4px;
+  border-radius: 999px;
+  background: var(--sx-divider-track);
+}
+
+.sx-btn-primary {
+  background: var(--sx-pill-active-bg);
+  color: var(--sx-pill-active-ink);
+  border-radius: 999px;
+  transition: opacity 150ms var(--sx-ease), transform 150ms var(--sx-ease);
+}
+.sx-btn-primary:hover:not(:disabled) {
+  opacity: 0.88;
+}
+.sx-btn-primary:disabled {
+  opacity: 0.36;
+  cursor: not-allowed;
+}
+
+.sx-btn-ghost {
+  background: var(--sx-surface);
+  color: var(--sx-ink);
+  border: 1px solid var(--sx-divider-soft);
+  border-radius: 999px;
+  box-shadow: var(--sx-shadow-capsule);
+  transition: background-color 150ms var(--sx-ease), color 150ms var(--sx-ease);
+}
+.sx-btn-ghost:hover:not(:disabled) {
+  background: var(--sx-surface-subtle);
+}
+.sx-btn-ghost:disabled {
+  opacity: 0.36;
+  cursor: not-allowed;
+}
+
+.sx-th {
+  color: var(--sx-ink-3);
+}
+.sx-th-sortable:hover {
+  color: var(--sx-ink);
+}
+
+.sx-skeleton {
+  background: linear-gradient(
+    90deg,
+    var(--sx-shimmer-a) 0%,
+    var(--sx-shimmer-b) 50%,
+    var(--sx-shimmer-a) 100%
+  );
+  background-size: 200% 100%;
+  animation: sx-shimmer 1.4s ease-in-out infinite;
+  border-radius: 16px;
+}
+
+.sx-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.24rem 0.62rem;
+  border-radius: 999px;
+  font-size: 11px;
+  line-height: 1;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+.sx-pill-green {
+  background: var(--sx-green-bg);
+  color: var(--sx-green);
+}
+.sx-pill-amber {
+  background: var(--sx-amber-bg);
+  color: var(--sx-amber);
+}
+.sx-pill-red {
+  background: var(--sx-red-bg);
+  color: var(--sx-red);
+}
+.sx-pill-blue {
+  background: var(--sx-accent-bg);
+  color: var(--sx-accent);
+}
+.sx-pill-neutral {
+  background: var(--sx-surface-subtle);
+  color: var(--sx-ink-2);
+}
+
+/* Subtle scrollbars */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--sx-scrollbar);
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--sx-scrollbar-hover);
+}
+
+/* Strictly honor OS accessibility preferences */
+@media (prefers-reduced-motion: reduce) {
+  .sx-enter,
+  .sx-skeleton {
+    animation: none !important;
+  }
+  *, *::before, *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
+
+@media (prefers-contrast: more) {
+  html[data-theme="dark"] {
+    --sx-ink-2: #d3d9e4;
+    --sx-ink-3: #b0b9c8;
+  }
+  html[data-theme="light"] {
+    --sx-ink-2: #2d3440;
+    --sx-ink-3: #464f5e;
+  }
+}

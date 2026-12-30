@@ -1,0 +1,31 @@
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+.ruff_cache/
+
+# Raw downloaded HTML/PDF caches (never bloat git history)
+data/raw_cache/
+*.tmp
+*.bak
+
+# Heavy per-round web telemetry slices (generated locally and in CI before Vite build)
+data/exports/web/v1/telemetry/
+
+# Frontend build/dev artifacts
+web/node_modules/
+web/dist/
+web/public/data/
+web/.vite/
+
+# Local secrets & OS files
+.env
+.streamlit/secrets.toml
+.DS_Store
+Thumbs.db
+desktop.ini

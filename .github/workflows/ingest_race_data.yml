@@ -1,0 +1,75 @@
+name: Ingest Supercross Race Data
+
+on:
+  schedule:
+    # Daily at 08:30 UTC (covers late-night US Supercross wraps and mid-week official revisions)
+    - cron: "30 8 * * *"
+  workflow_dispatch:
+    inputs:
+      seasons:
+        description: "Comma-separated seasons to check (blank = current season)"
+        required: false
+        default: ""
+      force_reparse:
+        description: "Reparse even if cached"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+jobs:
+  ingest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Restore raw HTML/PDF cache
+        uses: actions/cache@v4
+        with:
+          path: data/raw_cache
+          key: sxstats-raw-cache-${{ github.run_id }}
+          restore-keys: |
+            sxstats-raw-cache-
+
+      - name: Run incremental Supercross ingestion
+        env:
+          SXSTATS_SEASONS: ${{ github.event.inputs.seasons }}
+          SXSTATS_FORCE_REPARSE: ${{ github.event.inputs.force_reparse }}
+        run: python scripts/run_ingest.py --mode incremental --series SX
+
+      - name: Export lightweight web artifacts
+        run: python scripts/run_ingest.py --mode export-web --no-telemetry
+
+      - name: Run QA and contract tests
+        run: pytest tests/test_overrides.py tests/test_standings_engine.py tests/test_export_web.py -q
+
+      - name: Commit and push updated datasets if changed
+        run: |
+          if [ -n "$(git status --porcelain data/parquet data/exports)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add data/parquet data/exports
+            git commit -m "data: auto-update Supercross datasets ($(date -u +'%Y-%m-%d'))"
+            git push
+          else
+            echo "No dataset changes detected."
+          fi
+
+  # Chained directly because GITHUB_TOKEN pushes do not trigger downstream on:push workflows
+  deploy_pages:
+    needs: ingest
+    uses: ./.github/workflows/deploy_pages.yml
