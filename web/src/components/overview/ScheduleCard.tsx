@@ -3,7 +3,7 @@ import { ArrowUpRight } from "lucide-react";
 
 import { resolveStadium } from "../../data/stadiums";
 import type { Division, EventRow, ResultRow, SessionRow } from "../../data/types";
-import { NumberPlate } from "../identity/NumberPlate";
+import { RiderAvatar } from "../identity/RiderAvatar";
 import { useGlideIndicator } from "../useGlideIndicator";
 import {
   findPointsPayingSession,
@@ -14,8 +14,9 @@ import {
 } from "./overviewUtils";
 
 /**
- * Full 17-round interactive schedule paired beneath the Tour Map on Pit Board.
- * Linked bidirectionally with map pins & Round Strip via hover/select, and opens RoundDrawer on click.
+ * Full 17-round interactive schedule paired alongside the US Tour Map on SchedulePage.
+ * Linked bidirectionally with map pins via hover/select, displays winner & holeshot,
+ * and opens RoundDrawer on click.
  */
 export const ScheduleCard = memo(function ScheduleCard({
   season,
@@ -57,6 +58,7 @@ export const ScheduleCard = memo(function ScheduleCard({
       string,
       {
         winner: ResultRow | null;
+        holeshot: ResultRow | null;
         sessDiv: string;
         isFallback: boolean;
       }
@@ -67,11 +69,17 @@ export const ScheduleCard = memo(function ScheduleCard({
         division,
         sessions,
       );
-      const winner = session
-        ? results.find((r) => r.session_id === session.session_id && r.position === 1) ?? null
-        : null;
+      const sessResults = session
+        ? results.filter((r) => r.session_id === session.session_id)
+        : [];
+      const winner = sessResults.find((r) => r.position === 1) ?? null;
+      const holeshot =
+        sessResults.find(
+          (r) => r.holeshot && (r.holeshot_source === "official" || r.holeshot_source === "manual"),
+        ) ?? null;
       map.set(ev.event_id, {
         winner,
+        holeshot,
         sessDiv: session?.championship_division ?? division,
         isFallback: isFallbackDivision,
       });
@@ -94,14 +102,14 @@ export const ScheduleCard = memo(function ScheduleCard({
             {season} {division} Calendar
           </div>
           <h2
-            className="font-display mt-1 text-[18px] font-semibold tracking-[-0.025em]"
+            className="font-display mt-1 text-[20px] font-bold tracking-[-0.02em]"
             style={{ color: "var(--sx-ink)" }}
           >
-            {sorted.length}-Round Schedule
+            {sorted.length}-Round Schedule &amp; Results
           </h2>
         </div>
         <span className="text-[11px]" style={{ color: "var(--sx-ink-3)" }}>
-          Hover to highlight pin · Click to inspect round
+          Hover to sync map · Click to open Round Drawer
         </span>
       </div>
 
@@ -117,6 +125,7 @@ export const ScheduleCard = memo(function ScheduleCard({
           const st = resolveStadium(ev.city_state || ev.venue || ev.event_name);
           const meta = rowMeta.get(ev.event_id);
           const winner = meta?.winner ?? null;
+          const holeshot = meta?.holeshot ?? null;
           const isSpecial = ev.format_type !== "standard_sx";
 
           return (
@@ -151,7 +160,7 @@ export const ScheduleCard = memo(function ScheduleCard({
                 R{String(ev.round_number).padStart(2, "0")}
               </span>
 
-              {/* Venue / city / date */}
+              {/* Venue / city / date / holeshot */}
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
                   <span
@@ -177,6 +186,17 @@ export const ScheduleCard = memo(function ScheduleCard({
                       {formatFormatTag(ev.format_type)}
                     </span>
                   ) : null}
+                  {holeshot ? (
+                    <span
+                      className="hidden shrink-0 rounded-full px-1.5 py-[1px] text-[9.5px] font-semibold uppercase tracking-[0.04em] md:inline-flex"
+                      style={{
+                        background: "var(--sx-well)",
+                        color: "var(--sx-ink-2)",
+                      }}
+                    >
+                      HS · {shortLastName(holeshot.rider_name)}
+                    </span>
+                  ) : null}
                 </div>
                 <div
                   className="tabular-nums mt-0.5 flex flex-wrap items-center gap-x-1.5 text-[11px]"
@@ -196,17 +216,19 @@ export const ScheduleCard = memo(function ScheduleCard({
                 </div>
               </div>
 
-              {/* Winner preview + inspect arrow */}
+              {/* Winner preview with unboxed RiderAvatar + inspect arrow */}
               <div className="flex shrink-0 items-center gap-2.5">
                 {winner ? (
                   <div className="hidden items-center gap-2 sm:flex">
-                    <NumberPlate
+                    <RiderAvatar
+                      riderId={winner.rider_id}
+                      riderName={winner.rider_name}
                       number={winner.bike_number || 1}
                       oem={winner.oem}
                       division={meta?.sessDiv ?? division}
                       size="xs"
                     />
-                    <div className="w-[74px] text-right">
+                    <div className="w-[78px] text-right">
                       <div
                         className="truncate text-[12px] font-semibold leading-tight"
                         style={{ color: "var(--sx-ink)" }}
@@ -222,7 +244,9 @@ export const ScheduleCard = memo(function ScheduleCard({
                           className="h-2 w-[2px] rounded-full"
                           style={{ background: oemColorVar(winner.oem) }}
                         />
-                        <span>{meta?.isFallback ? meta.sessDiv.replace("SX-", "") : winner.oem}</span>
+                        <span>
+                          {meta?.isFallback ? meta.sessDiv.replace("SX-", "") : winner.oem}
+                        </span>
                       </div>
                     </div>
                   </div>

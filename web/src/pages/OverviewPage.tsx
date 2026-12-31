@@ -1,12 +1,12 @@
-import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from "react";
-import { motion } from "motion/react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
+import { ArrowUpRight } from "lucide-react";
 
 import { useAppData } from "../components/AppContext";
 import { EmptyState, SkeletonCard } from "../components/Primitives";
 import { LeaderShowcaseCard } from "../components/overview/LeaderShowcaseCard";
 import { RoundSpotlightCard } from "../components/overview/RoundSpotlightCard";
 import { RoundStrip } from "../components/overview/RoundStrip";
-import { ScheduleCard } from "../components/overview/ScheduleCard";
 import { StandingsLedgerCard } from "../components/overview/StandingsLedgerCard";
 import { PreSeasonPitBoard } from "../components/preseason/PreSeasonPitBoard";
 import { PRESEASON_SEASON } from "../data/preseason2027";
@@ -33,12 +33,6 @@ import type {
 } from "../data/types";
 import { useAppStore } from "../store/useAppStore";
 
-const loadTourMap = () =>
-  import("../components/overview/TourMapCard").then((m) => ({ default: m.TourMapCard }));
-const LazyTourMapCard = lazy(loadTourMap);
-
-const TOGGLE_SPRING = { type: "spring" as const, stiffness: 380, damping: 32, mass: 0.72 };
-
 export function OverviewPage() {
   const { overview, effectiveEvents, loadEffectiveSeasonResults } = useAppData();
   const season = useAppStore((s) => s.season);
@@ -62,7 +56,6 @@ export function OverviewPage() {
       ),
   );
 
-  const [heroView, setHeroView] = useState<"leader" | "map">("leader");
   const [selectedEventId, setSelectedEventId] = useState<string | null>(null);
   const [hoveredEventId, setHoveredEventId] = useState<string | null>(null);
   const [hoveredRiderId, setHoveredRiderId] = useState<string | null>(null);
@@ -190,7 +183,6 @@ export function OverviewPage() {
     [divSnap, seasonEvents, seasonSessions, results, overview?.riders, division, activeEvent],
   );
 
-  // Leader's bike number & avg finish in active division points-paying mains
   const leaderMeta = useMemo(() => {
     if (!leader) return { bikeNumber: "1", avgFinish: "—" };
     const bikeNumber = ledgerEntries[0]?.bikeNumber ?? "1";
@@ -276,7 +268,7 @@ export function OverviewPage() {
   const handleHoverRider = useCallback((riderId: string | null) => setHoveredRiderId(riderId), []);
 
   if (season === PRESEASON_SEASON) {
-    return <PreSeasonPitBoard division={division} />;
+    return <PreSeasonPitBoard />;
   }
 
   if (loading) {
@@ -303,50 +295,6 @@ export function OverviewPage() {
     );
   }
 
-  const heroToggle = (
-    <div
-      role="tablist"
-      aria-label="Pit Board view"
-      className="sx-capsule inline-flex shrink-0 items-center p-1"
-    >
-      {(
-        [
-          { id: "leader", label: "Leader" },
-          { id: "map", label: "Tour Map" },
-        ] as const
-      ).map((opt) => {
-        const active = heroView === opt.id;
-        return (
-          <button
-            key={opt.id}
-            role="tab"
-            type="button"
-            aria-selected={active}
-            onMouseEnter={() => {
-              if (opt.id === "map") void loadTourMap();
-            }}
-            onClick={() => setHeroView(opt.id)}
-            className="relative cursor-pointer rounded-full px-3 py-1 text-[11.5px] font-semibold transition-colors duration-150"
-            style={{
-              color: active ? "var(--sx-pill-active-ink)" : "var(--sx-ink-2)",
-            }}
-          >
-            {active ? (
-              <motion.span
-                layoutId="sx-hero-view-pill"
-                transition={TOGGLE_SPRING}
-                aria-hidden="true"
-                className="absolute inset-0 rounded-full"
-                style={{ background: "var(--sx-pill-active-bg)" }}
-              />
-            ) : null}
-            <span className="relative z-10">{opt.label}</span>
-          </button>
-        );
-      })}
-    </div>
-  );
-
   return (
     <div className="space-y-6">
       <RoundStrip
@@ -360,73 +308,42 @@ export function OverviewPage() {
       />
 
       <div className="grid items-start gap-6 xl:grid-cols-[1.22fr_0.98fr]">
-        {/* Paired Left Column: Red Plate Leader + Standings OR Tour Map + Schedule */}
         <div className="min-w-0 space-y-6">
           <div>
             <div className="mb-2 flex items-center justify-between gap-3 px-1">
               <span className="sx-kicker">
-                {season} {division} ·{" "}
-                {heroView === "map" ? "Tour Map & Schedule" : "Leader & Standings"}
+                {season} {division} · Leader &amp; Standings
               </span>
-              {heroToggle}
+              <Link
+                to="/schedule"
+                className="inline-flex items-center gap-1 text-[11px] font-semibold transition-opacity hover:opacity-80"
+                style={{ color: "var(--sx-ink-2)" }}
+              >
+                Tour Map &amp; Schedule
+                <ArrowUpRight className="h-3 w-3" />
+              </Link>
             </div>
 
-            {heroView === "leader" ? (
-              <LeaderShowcaseCard
-                division={division}
-                leader={leader}
-                runnerUp={runnerUp}
-                bikeNumber={leaderMeta.bikeNumber}
-                avgFinish={leaderMeta.avgFinish}
-                onInspectRider={handleInspectRider}
-              />
-            ) : (
-              <Suspense
-                fallback={
-                  <div className="sx-skeleton h-[460px] w-full rounded-[22px]" />
-                }
-              >
-                <LazyTourMapCard
-                  season={season}
-                  division={division}
-                  events={seasonEvents}
-                  sessions={seasonSessions}
-                  results={results}
-                  selectedEventId={activeEvent?.event_id ?? null}
-                  hoveredEventId={hoveredEventId}
-                  onHoverEvent={handleHoverEvent}
-                  onSelectEvent={handleSelectEvent}
-                  onInspectRound={handleInspectRound}
-                />
-              </Suspense>
-            )}
-          </div>
-
-          {heroView === "leader" ? (
-            <StandingsLedgerCard
+            <LeaderShowcaseCard
               division={division}
-              entries={ledgerEntries}
-              hoveredEventId={hoveredEventId}
-              hoveredRiderId={hoveredRiderId}
-              onHoverEvent={handleHoverEvent}
-              onHoverRider={handleHoverRider}
-              onSelectEvent={handleSelectEvent}
+              leader={leader}
+              runnerUp={runnerUp}
+              bikeNumber={leaderMeta.bikeNumber}
+              avgFinish={leaderMeta.avgFinish}
               onInspectRider={handleInspectRider}
             />
-          ) : (
-            <ScheduleCard
-              season={season}
-              division={division}
-              events={seasonEvents}
-              sessions={seasonSessions}
-              results={results}
-              selectedEventId={activeEvent?.event_id ?? null}
-              hoveredEventId={hoveredEventId}
-              onHoverEvent={handleHoverEvent}
-              onSelectEvent={handleSelectEvent}
-              onInspectRound={handleInspectRound}
-            />
-          )}
+          </div>
+
+          <StandingsLedgerCard
+            division={division}
+            entries={ledgerEntries}
+            hoveredEventId={hoveredEventId}
+            hoveredRiderId={hoveredRiderId}
+            onHoverEvent={handleHoverEvent}
+            onHoverRider={handleHoverRider}
+            onSelectEvent={handleSelectEvent}
+            onInspectRider={handleInspectRider}
+          />
         </div>
 
         <div className="min-w-0">

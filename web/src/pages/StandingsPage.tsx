@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { ColumnDef } from "@tanstack/react-table";
 import type { EChartsOption } from "echarts";
-import { ArrowUpRight } from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
+import { ArrowUpRight, SlidersHorizontal } from "lucide-react";
 
 import { useAppData } from "../components/AppContext";
 import { ChartCard } from "../components/ChartCard";
@@ -70,6 +71,7 @@ export function StandingsPage() {
     return sub.length ? Math.max(...sub.map((r) => r.round_number)) : 17;
   });
   const [topN, setTopN] = useState<number>(8);
+  const [controlsOpen, setControlsOpen] = useState(false);
   const [tab, setTab] = useState<"points" | "gap" | "matrix">("points");
   const [, bumpAssets] = useState(0);
   const [brokenUrls, setBrokenUrls] = useState<Record<string, boolean>>({});
@@ -509,6 +511,8 @@ export function StandingsPage() {
     return <PreSeasonEmptyState feature="2027 Standings" />;
   }
 
+  const hasCustomFilters = clampedRnd < maxRound || topN !== 8;
+
   return (
     <div>
       <PageHeader
@@ -668,93 +672,145 @@ export function StandingsPage() {
             </div>
           ) : null}
 
-          <div className="sx-card flex flex-wrap items-center gap-8 px-5 py-4">
-            <label className="flex min-w-[220px] flex-1 flex-col gap-2.5">
-              <span
-                className="flex items-baseline justify-between gap-2 text-[11.5px]"
-                style={{ color: "var(--sx-ink-3)" }}
-              >
-                <span className="sx-kicker">Snapshot Through</span>
-                <strong
-                  className="font-mono-tab text-[12.5px] font-semibold"
-                  style={{ color: "var(--sx-ink)" }}
-                >
-                  Round {clampedRnd} of {maxRound}
-                </strong>
-              </span>
-              <input
-                type="range"
-                min={1}
-                max={maxRound}
-                value={clampedRnd}
-                onChange={(e) => setRoundPick(Number(e.target.value))}
-                className="sx-slider"
-              />
-            </label>
-            <label className="flex min-w-[180px] flex-col gap-2.5">
-              <span
-                className="flex items-baseline justify-between gap-2 text-[11.5px]"
-                style={{ color: "var(--sx-ink-3)" }}
-              >
-                <span className="sx-kicker">Chart &amp; Matrix Riders</span>
-                <strong
-                  className="font-mono-tab text-[12.5px] font-semibold"
-                  style={{ color: "var(--sx-ink)" }}
-                >
-                  Top {topN}
-                </strong>
-              </span>
-              <input
-                type="range"
-                min={3}
-                max={15}
-                value={topN}
-                onChange={(e) => setTopN(Number(e.target.value))}
-                className="sx-slider"
-              />
-            </label>
-          </div>
-
           <div>
             <SectionHeading
               title={`${season} ${division} · After Round ${clampedRnd}`}
               detail="Click any rider for drawer profile or any form dot for round breakdown"
               right={
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                  {TIER_LEGEND.map((item) => (
-                    <span
-                      key={item.tier}
-                      className="inline-flex items-center gap-1.5 text-[10.5px] font-medium"
-                      style={{ color: "var(--sx-ink-3)" }}
-                    >
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                    {TIER_LEGEND.map((item) => (
                       <span
-                        className={
-                          item.tier === "win"
-                            ? "h-[8.5px] w-[8.5px] rounded-full"
-                            : "h-2 w-2 rounded-full"
-                        }
-                        style={{
-                          background: tierColorVar(item.tier, item.samplePos),
-                          boxShadow:
+                        key={item.tier}
+                        className="inline-flex items-center gap-1.5 text-[10.5px] font-medium"
+                        style={{ color: "var(--sx-ink-3)" }}
+                      >
+                        <span
+                          className={
                             item.tier === "win"
-                              ? "0 0 7px var(--sx-tier-win-glow)"
-                              : item.tier === "empty"
-                                ? "inset 0 0 0 1.2px var(--sx-tier-empty-ring)"
-                                : undefined,
+                              ? "h-[8.5px] w-[8.5px] rounded-full"
+                              : "h-2 w-2 rounded-full"
+                          }
+                          style={{
+                            background: tierColorVar(item.tier, item.samplePos),
+                            boxShadow:
+                              item.tier === "win"
+                                ? "0 0 7px var(--sx-tier-win-glow)"
+                                : item.tier === "empty"
+                                  ? "inset 0 0 0 1.2px var(--sx-tier-empty-ring)"
+                                  : undefined,
+                          }}
+                        />
+                        {item.label}
+                      </span>
+                    ))}
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => setControlsOpen((v) => !v)}
+                    aria-expanded={controlsOpen}
+                    className="sx-btn-ghost inline-flex cursor-pointer items-center gap-1.5 px-3 py-1.5 text-[11.5px] font-semibold"
+                    style={{
+                      color: controlsOpen || hasCustomFilters ? "var(--sx-ink)" : "var(--sx-ink-2)",
+                      borderColor: hasCustomFilters ? "var(--sx-accent)" : undefined,
+                    }}
+                  >
+                    <SlidersHorizontal className="h-3.5 w-3.5" />
+                    <span>Controls</span>
+                    {hasCustomFilters ? (
+                      <span
+                        className="font-mono-tab inline-flex items-center rounded-full px-1.5 py-[1px] text-[9.5px] font-bold"
+                        style={{
+                          background: "var(--sx-accent-bg)",
+                          color: "var(--sx-accent)",
                         }}
-                      />
-                      {item.label}
-                    </span>
-                  ))}
+                      >
+                        R{clampedRnd} · T{topN}
+                      </span>
+                    ) : null}
+                  </button>
                 </div>
               }
             />
+
+            <AnimatePresence initial={false}>
+              {controlsOpen ? (
+                <motion.div
+                  initial={{ opacity: 0, height: 0, marginBottom: 0 }}
+                  animate={{ opacity: 1, height: "auto", marginBottom: 14 }}
+                  exit={{ opacity: 0, height: 0, marginBottom: 0 }}
+                  transition={{ duration: 0.2 }}
+                  className="overflow-hidden"
+                >
+                  <div className="sx-card flex flex-wrap items-center gap-6 px-5 py-4">
+                    <label className="flex min-w-[220px] flex-1 flex-col gap-2.5">
+                      <span
+                        className="flex items-baseline justify-between gap-2 text-[11.5px]"
+                        style={{ color: "var(--sx-ink-3)" }}
+                      >
+                        <span className="sx-kicker">Snapshot Through</span>
+                        <strong
+                          className="font-mono-tab text-[12.5px] font-semibold"
+                          style={{ color: "var(--sx-ink)" }}
+                        >
+                          Round {clampedRnd} of {maxRound}
+                        </strong>
+                      </span>
+                      <input
+                        type="range"
+                        min={1}
+                        max={maxRound}
+                        value={clampedRnd}
+                        onChange={(e) => setRoundPick(Number(e.target.value))}
+                        className="sx-slider"
+                      />
+                    </label>
+                    <label className="flex min-w-[180px] flex-col gap-2.5">
+                      <span
+                        className="flex items-baseline justify-between gap-2 text-[11.5px]"
+                        style={{ color: "var(--sx-ink-3)" }}
+                      >
+                        <span className="sx-kicker">Chart &amp; Matrix Riders</span>
+                        <strong
+                          className="font-mono-tab text-[12.5px] font-semibold"
+                          style={{ color: "var(--sx-ink)" }}
+                        >
+                          Top {topN}
+                        </strong>
+                      </span>
+                      <input
+                        type="range"
+                        min={3}
+                        max={15}
+                        value={topN}
+                        onChange={(e) => setTopN(Number(e.target.value))}
+                        className="sx-slider"
+                      />
+                    </label>
+                    {hasCustomFilters ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setRoundPick(maxRound);
+                          setTopN(8);
+                        }}
+                        className="sx-btn-ghost cursor-pointer px-3 py-1.5 text-[11.5px] font-semibold"
+                      >
+                        Reset
+                      </button>
+                    ) : null}
+                  </div>
+                </motion.div>
+              ) : null}
+            </AnimatePresence>
+
             <DataTable
               data={ledger}
               columns={columns}
               searchable
               searchPlaceholder="Search rider, team, OEM..."
-              maxHeight={460}
+              maxHeight={520}
             />
             <ExportBar
               rows={snapshot as unknown as Record<string, unknown>[]}

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import type { ColumnDef } from "@tanstack/react-table";
 import type { EChartsOption } from "echarts";
 
@@ -53,11 +54,14 @@ export function TelemetryPage() {
   const outlierFactor = useAppStore((s) => s.outlierFactor);
   const setOutlierFactor = useAppStore((s) => s.setOutlierFactor);
   const openDrawer = useAppStore((s) => s.openDrawer);
+  const [searchParams] = useSearchParams();
+  const paramEvent = searchParams.get("event") ?? "";
+  const paramRider = searchParams.get("rider") ?? "";
 
   const [results, setResults] = useState<ResultRow[]>(
     () => getCachedSeasonResults(season)?.results ?? [],
   );
-  const [eventId, setEventId] = useState("");
+  const [eventId, setEventId] = useState(() => paramEvent);
   const [sessionId, setSessionId] = useState("");
   const [telemetry, setTelemetry] = useState<EventTelemetryBundle | null>(null);
   const [loadingTel, setLoadingTel] = useState(false);
@@ -85,11 +89,15 @@ export function TelemetryPage() {
 
   useEffect(() => {
     if (!seasonEvents.length) return;
+    if (paramEvent && seasonEvents.some((e) => e.event_id === paramEvent) && eventId !== paramEvent) {
+      setEventId(paramEvent);
+      return;
+    }
     if (!seasonEvents.some((e) => e.event_id === eventId)) {
       const daytona = seasonEvents.find((e) => e.event_name.toLowerCase().includes("daytona"));
       setEventId(daytona?.event_id ?? seasonEvents[0].event_id);
     }
-  }, [seasonEvents, eventId]);
+  }, [seasonEvents, eventId, paramEvent]);
 
   useEffect(() => {
     if (!eventId) return;
@@ -155,9 +163,17 @@ export function TelemetryPage() {
 
   useEffect(() => {
     if (sessRes.length) {
-      setSelectedRiders(sessRes.slice(0, 3).map((r) => r.rider_id));
+      if (paramRider && sessRes.some((r) => r.rider_id === paramRider)) {
+        const others = sessRes
+          .filter((r) => r.rider_id !== paramRider)
+          .slice(0, 2)
+          .map((r) => r.rider_id);
+        setSelectedRiders([paramRider, ...others]);
+      } else {
+        setSelectedRiders(sessRes.slice(0, 3).map((r) => r.rider_id));
+      }
     }
-  }, [sessionId, sessRes.length]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [sessionId, sessRes.length, paramRider]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const sessTel = telemetry?.sessions[sessionId];
   const taggedLaps = useMemo(

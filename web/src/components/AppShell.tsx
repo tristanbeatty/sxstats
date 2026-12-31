@@ -4,16 +4,13 @@ import { NavLink, useLocation } from "react-router-dom";
 import {
   AlertTriangle,
   BarChart3,
-  Calculator,
-  Flag,
+  CalendarDays,
   LayoutDashboard,
   Menu,
   Moon,
-  PencilLine,
   ShieldCheck,
+  SlidersHorizontal,
   Sun,
-  Timer,
-  TrendingUp,
   User,
   Wrench,
   X,
@@ -29,21 +26,23 @@ interface NavItem {
   to: string;
   label: string;
   icon: React.ComponentType<{ className?: string; strokeWidth?: number }>;
-  group: number;
+  tier: "surface" | "deep";
 }
 
-const NAV_ITEMS: NavItem[] = [
-  { to: "/", label: "Pit Board", icon: LayoutDashboard, group: 0 },
-  { to: "/standings", label: "Standings", icon: BarChart3, group: 0 },
-  { to: "/races", label: "Race Center", icon: Flag, group: 0 },
-  { to: "/telemetry", label: "Lap Telemetry", icon: Timer, group: 1 },
-  { to: "/lap-chart", label: "Lap Chart", icon: TrendingUp, group: 1 },
-  { to: "/riders", label: "Riders", icon: User, group: 2 },
-  { to: "/teams", label: "Teams & OEMs", icon: Wrench, group: 2 },
-  { to: "/what-if", label: "What-If", icon: Calculator, group: 2 },
-  { to: "/studio", label: "Data Studio", icon: PencilLine, group: 3 },
-  { to: "/health", label: "Data Health", icon: ShieldCheck, group: 3 },
+const SURFACE_ITEMS: NavItem[] = [
+  { to: "/", label: "Pit Board", icon: LayoutDashboard, tier: "surface" },
+  { to: "/standings", label: "Standings", icon: BarChart3, tier: "surface" },
+  { to: "/schedule", label: "Schedule", icon: CalendarDays, tier: "surface" },
+  { to: "/riders", label: "Riders", icon: User, tier: "surface" },
+  { to: "/teams", label: "Teams & OEMs", icon: Wrench, tier: "surface" },
 ];
+
+const DEEP_ITEMS: NavItem[] = [
+  { to: "/studio", label: "Stat Studio", icon: SlidersHorizontal, tier: "deep" },
+  { to: "/admin", label: "Admin Hub", icon: ShieldCheck, tier: "deep" },
+];
+
+const ALL_NAV_ITEMS: NavItem[] = [...SURFACE_ITEMS, ...DEEP_ITEMS];
 
 const DIVISION_OPTIONS: { value: Division; short: string; label: string }[] = [
   { value: "450SX", short: "450SX", label: "450SX" },
@@ -52,10 +51,22 @@ const DIVISION_OPTIONS: { value: Division; short: string; label: string }[] = [
 ];
 
 function pageTitleForPath(pathname: string): string {
-  const hit = NAV_ITEMS.find((item) =>
+  const hit = ALL_NAV_ITEMS.find((item) =>
     item.to === "/" ? pathname === "/" : pathname.startsWith(item.to),
   );
-  return hit?.label ?? "Pit Board";
+  if (hit) return hit.label;
+  if (
+    pathname.startsWith("/races") ||
+    pathname.startsWith("/telemetry") ||
+    pathname.startsWith("/lap-chart") ||
+    pathname.startsWith("/what-if")
+  ) {
+    return "Stat Studio";
+  }
+  if (pathname.startsWith("/data-studio") || pathname.startsWith("/data-health") || pathname.startsWith("/health")) {
+    return "Admin Hub";
+  }
+  return "Pit Board";
 }
 
 const PILL_SPRING = { type: "spring" as const, stiffness: 360, damping: 30, mass: 0.72 };
@@ -63,7 +74,18 @@ const PILL_SPRING = { type: "spring" as const, stiffness: 360, damping: 30, mass
 function FloatingIconRail({ onPrefetchRoute }: { onPrefetchRoute?: (path: string) => void }) {
   const theme = useAppStore((s) => s.theme);
   const toggleTheme = useAppStore((s) => s.toggleTheme);
-  const glide = useGlideIndicator({ axis: "y", stretchFactor: 0.48, maxStretchPx: 30, durationMs: 320 });
+  const glideSurface = useGlideIndicator({
+    axis: "y",
+    stretchFactor: 0.48,
+    maxStretchPx: 30,
+    durationMs: 320,
+  });
+  const glideDeep = useGlideIndicator({
+    axis: "y",
+    stretchFactor: 0.48,
+    maxStretchPx: 26,
+    durationMs: 300,
+  });
   const stagedCount = useAppStore(
     (s) =>
       s.stagedResultPatches.length +
@@ -71,12 +93,74 @@ function FloatingIconRail({ onPrefetchRoute }: { onPrefetchRoute?: (path: string
       s.stagedAliases.length,
   );
 
+  const renderLink = (item: NavItem, glide: ReturnType<typeof useGlideIndicator>) => {
+    const Icon = item.icon;
+    const showBadge = item.to === "/admin" && stagedCount > 0;
+    return (
+      <div
+        key={item.to}
+        className="group relative"
+        ref={glide.registerItem(item.to)}
+        onMouseEnter={() => glide.moveToId(item.to)}
+      >
+        <NavLink
+          to={item.to}
+          end={item.to === "/"}
+          aria-label={item.label}
+          onMouseEnter={() => onPrefetchRoute?.(item.to)}
+          onFocus={() => {
+            glide.moveToId(item.to);
+            onPrefetchRoute?.(item.to);
+          }}
+          onBlur={glide.hide}
+          className="relative flex h-9 w-9 items-center justify-center rounded-full"
+          style={({ isActive }) => ({
+            color: isActive ? "var(--sx-pill-active-ink)" : "var(--sx-ink-3)",
+          })}
+        >
+          {({ isActive }) => (
+            <>
+              {isActive ? (
+                <motion.span
+                  layoutId="sx-rail-active"
+                  transition={PILL_SPRING}
+                  aria-hidden="true"
+                  className="absolute inset-0 rounded-full"
+                  style={{ background: "var(--sx-pill-active-bg)" }}
+                />
+              ) : null}
+              <Icon className="relative z-10 h-[17px] w-[17px]" strokeWidth={1.8} />
+              {showBadge ? (
+                <span
+                  className="absolute right-1.5 top-1.5 z-10 h-1.5 w-1.5 rounded-full"
+                  style={{ background: "var(--sx-amber)" }}
+                />
+              ) : null}
+            </>
+          )}
+        </NavLink>
+        <span
+          role="tooltip"
+          className="pointer-events-none absolute left-[calc(100%+12px)] top-1/2 z-50 -translate-y-1/2 translate-x-1 whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-medium opacity-0 transition-all duration-150 group-hover:translate-x-0 group-hover:opacity-100"
+          style={{
+            background: "var(--sx-tooltip-bg)",
+            color: "var(--sx-tooltip-ink)",
+            boxShadow: "var(--sx-shadow-float)",
+          }}
+        >
+          {item.label}
+          {showBadge ? ` (${stagedCount})` : ""}
+        </span>
+      </div>
+    );
+  };
+
   return (
     <aside
       aria-label="Primary navigation"
       className="sticky top-5 z-40 hidden h-[calc(100vh-2.5rem)] w-[58px] shrink-0 flex-col items-center justify-between py-3 lg:flex sx-rail"
     >
-      {/* Brand mark */}
+      {/* Top: Brand mark + 5 Surface Pages */}
       <div className="flex flex-col items-center gap-3">
         <NavLink
           to="/"
@@ -91,120 +175,78 @@ function FloatingIconRail({ onPrefetchRoute }: { onPrefetchRoute?: (path: string
           SX
         </NavLink>
 
-        {/* Icon links with single GPU-composited gliding hover pill */}
         <nav
-          ref={glide.containerRef}
-          onMouseLeave={glide.hide}
+          aria-label="Main views"
+          ref={glideSurface.containerRef}
+          onMouseLeave={glideSurface.hide}
           className="relative flex flex-col items-center gap-1 pt-1"
         >
           <div
-            ref={glide.pillRef}
+            ref={glideSurface.pillRef}
             aria-hidden="true"
             className="sx-glide-pill left-0 top-0 rounded-full"
           />
-          {NAV_ITEMS.map((item, idx) => {
-            const Icon = item.icon;
-            const prevGroup = idx > 0 ? NAV_ITEMS[idx - 1].group : item.group;
-            const showDivider = idx > 0 && item.group !== prevGroup;
-            return (
-              <React.Fragment key={item.to}>
-                {showDivider ? (
-                  <span
-                    aria-hidden="true"
-                    className="my-1 h-px w-5"
-                    style={{ background: "var(--sx-divider-soft)" }}
-                  />
-                ) : null}
-                <div
-                  className="group relative"
-                  ref={glide.registerItem(item.to)}
-                  onMouseEnter={() => glide.moveToId(item.to)}
-                >
-                  <NavLink
-                    to={item.to}
-                    end={item.to === "/"}
-                    aria-label={item.label}
-                    onMouseEnter={() => onPrefetchRoute?.(item.to)}
-                    onFocus={() => {
-                      glide.moveToId(item.to);
-                      onPrefetchRoute?.(item.to);
-                    }}
-                    onBlur={glide.hide}
-                    className="relative flex h-9 w-9 items-center justify-center rounded-full"
-                    style={({ isActive }) => ({
-                      color: isActive ? "var(--sx-pill-active-ink)" : "var(--sx-ink-3)",
-                    })}
-                  >
-                    {({ isActive }) => (
-                      <>
-                        {isActive ? (
-                          <motion.span
-                            layoutId="sx-rail-active"
-                            transition={PILL_SPRING}
-                            aria-hidden="true"
-                            className="absolute inset-0 rounded-full"
-                            style={{ background: "var(--sx-pill-active-bg)" }}
-                          />
-                        ) : null}
-                        <Icon className="relative z-10 h-[17px] w-[17px]" strokeWidth={1.8} />
-                        {item.to === "/studio" && stagedCount > 0 ? (
-                          <span
-                            className="absolute right-1.5 top-1.5 z-10 h-1.5 w-1.5 rounded-full"
-                            style={{ background: "var(--sx-amber)" }}
-                          />
-                        ) : null}
-                      </>
-                    )}
-                  </NavLink>
-                  {/* Floating hover tooltip */}
-                  <span
-                    role="tooltip"
-                    className="pointer-events-none absolute left-[calc(100%+12px)] top-1/2 z-50 -translate-y-1/2 translate-x-1 whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-medium opacity-0 transition-all duration-150 group-hover:translate-x-0 group-hover:opacity-100"
-                    style={{
-                      background: "var(--sx-tooltip-bg)",
-                      color: "var(--sx-tooltip-ink)",
-                      boxShadow: "var(--sx-shadow-float)",
-                    }}
-                  >
-                    {item.label}
-                    {item.to === "/studio" && stagedCount > 0 ? ` (${stagedCount})` : ""}
-                  </span>
-                </div>
-              </React.Fragment>
-            );
-          })}
+          {SURFACE_ITEMS.map((item) => renderLink(item, glideSurface))}
         </nav>
       </div>
 
-      {/* Bottom theme toggle */}
-      <div className="group relative pt-2">
-        <button
-          type="button"
-          onClick={toggleTheme}
-          aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
-          className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full transition-colors duration-150 hover:bg-[var(--sx-surface-wash)]"
-          style={{
-            background: "var(--sx-surface-subtle)",
-            color: "var(--sx-ink)",
-          }}
-        >
-          {theme === "dark" ? (
-            <Sun className="h-[16px] w-[16px]" strokeWidth={1.85} />
-          ) : (
-            <Moon className="h-[16px] w-[16px]" strokeWidth={1.85} />
-          )}
-        </button>
+      {/* Bottom: 2 Deep Hubs + Divider + Theme Toggle */}
+      <div className="flex flex-col items-center gap-2">
         <span
-          role="tooltip"
-          className="pointer-events-none absolute left-[calc(100%+12px)] top-1/2 z-50 -translate-y-1/2 translate-x-1 whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-medium opacity-0 transition-all duration-150 group-hover:translate-x-0 group-hover:opacity-100"
-          style={{
-            background: "var(--sx-tooltip-bg)",
-            color: "var(--sx-tooltip-ink)",
-            boxShadow: "var(--sx-shadow-float)",
-          }}
+          aria-hidden="true"
+          className="h-px w-5"
+          style={{ background: "var(--sx-divider-soft)" }}
+        />
+
+        <nav
+          aria-label="Deep analysis hubs"
+          ref={glideDeep.containerRef}
+          onMouseLeave={glideDeep.hide}
+          className="relative flex flex-col items-center gap-1"
         >
-          {theme === "dark" ? "Light mode" : "Dark mode"}
-        </span>
+          <div
+            ref={glideDeep.pillRef}
+            aria-hidden="true"
+            className="sx-glide-pill left-0 top-0 rounded-full"
+          />
+          {DEEP_ITEMS.map((item) => renderLink(item, glideDeep))}
+        </nav>
+
+        <span
+          aria-hidden="true"
+          className="h-px w-5"
+          style={{ background: "var(--sx-divider-soft)" }}
+        />
+
+        <div className="group relative">
+          <button
+            type="button"
+            onClick={toggleTheme}
+            aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+            className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full transition-colors duration-150 hover:bg-[var(--sx-surface-wash)]"
+            style={{
+              background: "var(--sx-surface-subtle)",
+              color: "var(--sx-ink)",
+            }}
+          >
+            {theme === "dark" ? (
+              <Sun className="h-[16px] w-[16px]" strokeWidth={1.85} />
+            ) : (
+              <Moon className="h-[16px] w-[16px]" strokeWidth={1.85} />
+            )}
+          </button>
+          <span
+            role="tooltip"
+            className="pointer-events-none absolute left-[calc(100%+12px)] top-1/2 z-50 -translate-y-1/2 translate-x-1 whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-medium opacity-0 transition-all duration-150 group-hover:translate-x-0 group-hover:opacity-100"
+            style={{
+              background: "var(--sx-tooltip-bg)",
+              color: "var(--sx-tooltip-ink)",
+              boxShadow: "var(--sx-shadow-float)",
+            }}
+          >
+            {theme === "dark" ? "Light mode" : "Dark mode"}
+          </span>
+        </div>
       </div>
     </aside>
   );
@@ -299,7 +341,7 @@ function CapsuleControls({ compact = false }: { compact?: boolean }) {
         })}
       </div>
 
-      {/* Clean Laps subtle toggle pill (visually quieter than Season/Division active pills) */}
+      {/* Clean Laps subtle toggle pill */}
       <button
         type="button"
         onClick={() => setCleanLapsOnly(!cleanLapsOnly)}
@@ -347,7 +389,6 @@ export function AppShell({
       s.stagedAliases.length,
   );
 
-  // Ensure DOM attribute stays synchronized with store
   useEffect(() => {
     applyThemeToDocument(theme);
   }, [theme]);
@@ -357,6 +398,7 @@ export function AppShell({
   useEffect(() => {
     document.title = `sxstats — ${title} · AMA Supercross Telemetry`;
   }, [title]);
+
   const showSynthBanner =
     manifest && (manifest.provenance === "synthetic" || manifest.provenance === "mixed");
 
@@ -366,7 +408,7 @@ export function AppShell({
       style={{ background: "var(--sx-canvas)", color: "var(--sx-ink)" }}
     >
       <div className="mx-auto flex max-w-[1520px] gap-5 px-3 pb-10 pt-3 sm:px-5 lg:gap-6 lg:px-6 lg:pt-5">
-        {/* Desktop floating slim icon rail */}
+        {/* Desktop floating slim 5+2 icon rail */}
         <FloatingIconRail onPrefetchRoute={onPrefetchRoute} />
 
         {/* Right workspace column */}
@@ -395,7 +437,8 @@ export function AppShell({
           </header>
 
           {/* Mobile compact header */}
-          <header className="sticky top-0 z-30 -mx-3 mb-4 px-3 pb-2.5 pt-2 backdrop-blur-md sm:-mx-5 sm:px-5 lg:hidden"
+          <header
+            className="sticky top-0 z-30 -mx-3 mb-4 px-3 pb-2.5 pt-2 backdrop-blur-md sm:-mx-5 sm:px-5 lg:hidden"
             style={{ background: "color-mix(in srgb, var(--sx-canvas) 88%, transparent)" }}
           >
             <div className="mb-2.5 flex items-center justify-between gap-2">
@@ -436,7 +479,6 @@ export function AppShell({
             <CapsuleControls compact />
           </header>
 
-          {/* Calm provenance banner if seed/mixed data is ever loaded */}
           {showSynthBanner ? (
             <div
               className="mb-4 flex items-center gap-2.5 rounded-[16px] px-4 py-2.5 text-[12.5px]"
@@ -454,9 +496,7 @@ export function AppShell({
             </div>
           ) : null}
 
-          <main className="min-w-0">
-            {children}
-          </main>
+          <main className="min-w-0">{children}</main>
 
           <footer
             className="mt-10 border-t pt-4 text-[11px] leading-relaxed"
@@ -519,31 +559,61 @@ export function AppShell({
                 <X className="h-4 w-4" />
               </button>
             </div>
-            <nav className="flex-1 space-y-1 overflow-y-auto">
-              {NAV_ITEMS.map((item) => {
-                const Icon = item.icon;
-                return (
-                  <NavLink
-                    key={item.to}
-                    to={item.to}
-                    end={item.to === "/"}
-                    onClick={() => setMobileNavOpen(false)}
-                    className="flex items-center justify-between rounded-full px-3.5 py-2.5 text-[13.5px] font-medium transition-colors"
-                    style={({ isActive }) => ({
-                      background: isActive ? "var(--sx-pill-active-bg)" : "transparent",
-                      color: isActive ? "var(--sx-pill-active-ink)" : "var(--sx-ink-2)",
-                    })}
-                  >
-                    <span className="flex items-center gap-3">
+
+            <nav className="flex flex-1 flex-col justify-between overflow-y-auto">
+              <div className="space-y-1">
+                <div className="sx-kicker px-3 pb-1 pt-1">Main</div>
+                {SURFACE_ITEMS.map((item) => {
+                  const Icon = item.icon;
+                  return (
+                    <NavLink
+                      key={item.to}
+                      to={item.to}
+                      end={item.to === "/"}
+                      onClick={() => setMobileNavOpen(false)}
+                      className="flex items-center gap-3 rounded-full px-3.5 py-2.5 text-[13.5px] font-medium transition-colors"
+                      style={({ isActive }) => ({
+                        background: isActive ? "var(--sx-pill-active-bg)" : "transparent",
+                        color: isActive ? "var(--sx-pill-active-ink)" : "var(--sx-ink-2)",
+                      })}
+                    >
                       <Icon className="h-4 w-4" strokeWidth={1.85} />
                       <span>{item.label}</span>
-                    </span>
-                    {item.to === "/studio" && stagedCount > 0 ? (
-                      <span className="tabular-nums text-[11px] opacity-80">{stagedCount}</span>
-                    ) : null}
-                  </NavLink>
-                );
-              })}
+                    </NavLink>
+                  );
+                })}
+              </div>
+
+              <div
+                className="mt-4 space-y-1 border-t pt-3"
+                style={{ borderColor: "var(--sx-divider-soft)" }}
+              >
+                <div className="sx-kicker px-3 pb-1">Deep Hubs</div>
+                {DEEP_ITEMS.map((item) => {
+                  const Icon = item.icon;
+                  const showBadge = item.to === "/admin" && stagedCount > 0;
+                  return (
+                    <NavLink
+                      key={item.to}
+                      to={item.to}
+                      onClick={() => setMobileNavOpen(false)}
+                      className="flex items-center justify-between rounded-full px-3.5 py-2.5 text-[13.5px] font-medium transition-colors"
+                      style={({ isActive }) => ({
+                        background: isActive ? "var(--sx-pill-active-bg)" : "transparent",
+                        color: isActive ? "var(--sx-pill-active-ink)" : "var(--sx-ink-2)",
+                      })}
+                    >
+                      <span className="flex items-center gap-3">
+                        <Icon className="h-4 w-4" strokeWidth={1.85} />
+                        <span>{item.label}</span>
+                      </span>
+                      {showBadge ? (
+                        <span className="tabular-nums text-[11px] opacity-80">{stagedCount}</span>
+                      ) : null}
+                    </NavLink>
+                  );
+                })}
+              </div>
             </nav>
           </aside>
         </div>

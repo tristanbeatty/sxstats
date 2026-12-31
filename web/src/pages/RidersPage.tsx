@@ -1,29 +1,31 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import type { ColumnDef } from "@tanstack/react-table";
 import type { EChartsOption } from "echarts";
+import { ArrowRight, ArrowUpRight, Search } from "lucide-react";
 
 import { useAppData } from "../components/AppContext";
 import { ChartCard } from "../components/ChartCard";
 import { DataTable } from "../components/DataTable";
-import {
-  EmptyState,
-  ExportBar,
-  PageHeader,
-  SkeletonCard,
-} from "../components/Primitives";
+import { EmptyState, PageHeader, Pill, SkeletonCard } from "../components/Primitives";
 import { SegmentedTabs } from "../components/SegmentedTabs";
+import { NumberPlate } from "../components/identity/NumberPlate";
 import { OemBadge } from "../components/identity/OemBadge";
 import { RiderAvatar } from "../components/identity/RiderAvatar";
-import {
-  buildMonotoneSplinePath,
-  cityShortLabel,
-  classifyFinishTier,
-  oemColorVar,
-  tierColorVar,
-} from "../components/overview/overviewUtils";
+import { oemColorVar, splitRiderName } from "../components/overview/overviewUtils";
 import { useChartTheme } from "../components/useChartTheme";
-import { PreSeasonRosterCard } from "../components/preseason/PreSeasonRosterCard";
-import { PRESEASON_ROSTER_2027, PRESEASON_SEASON } from "../data/preseason2027";
+import {
+  areAssetManifestsLoaded,
+  ensureAssetManifestsLoaded,
+  resolveRiderPortraitUrl,
+  subscribeAssetManifests,
+} from "../data/assets";
+import {
+  PRESEASON_ROSTER_2027,
+  PRESEASON_SEASON,
+  formatMoveBadge,
+  type PreSeasonRider,
+} from "../data/preseason2027";
 import {
   getCachedSeasonAnalytics,
   getCachedSeasonResults,
@@ -33,6 +35,7 @@ import {
 } from "../data/loader";
 import type {
   CareerSummaryRow,
+  Division,
   ResultRow,
   SeasonAnalyticsBundle,
   StandingsRow,
@@ -46,7 +49,440 @@ interface TapeStat {
   rightVal: string | number;
   leftScore: number;
   rightScore: number;
-  invert?: boolean; // true when lower is better (e.g. avg finish)
+  invert?: boolean;
+}
+
+interface ActiveRiderEntry {
+  riderId: string;
+  name: string;
+  oem: string;
+  team: string;
+  bikeNumber: string;
+  division: string;
+  rank: number | null;
+  points: number;
+  wins: number;
+  podiums: number;
+  avgFinish: number;
+  starts: number;
+  isLeader: boolean;
+}
+
+function FeaturedRiderCard({
+  entry,
+  brokenUrls,
+  onBroken,
+  onClick,
+  eager = false,
+}: {
+  entry: ActiveRiderEntry;
+  brokenUrls: Record<string, boolean>;
+  onBroken: (url: string) => void;
+  onClick: () => void;
+  eager?: boolean;
+}) {
+  const oemColor = oemColorVar(entry.oem);
+  const portraitUrl = resolveRiderPortraitUrl(entry.riderId);
+  const showPortrait = Boolean(portraitUrl) && !brokenUrls[portraitUrl!];
+  const { firstName, lastName } = splitRiderName(entry.name);
+
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="sx-card group relative flex min-h-[154px] cursor-pointer flex-col justify-between overflow-hidden p-4 text-left transition-transform duration-150 hover:-translate-y-0.5"
+    >
+      <span
+        aria-hidden="true"
+        className="absolute inset-x-0 top-0 z-20 h-[3px]"
+        style={{ background: entry.isLeader ? "var(--sx-red-plate-bg)" : oemColor }}
+      />
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 z-0"
+        style={{
+          background: `radial-gradient(circle at 86% 80%, color-mix(in srgb, ${oemColor} var(--sx-hero-glow-mix), transparent) 0%, transparent 64%)`,
+        }}
+      />
+      <span
+        aria-hidden="true"
+        className="sx-watermark-num pointer-events-none absolute -bottom-2 right-2 z-0 text-[84px]"
+        style={{ color: "var(--sx-ink)" }}
+      >
+        {entry.bikeNumber}
+      </span>
+
+      {showPortrait && portraitUrl ? (
+        <div className="pointer-events-none absolute bottom-0 right-0 z-10 flex h-[116px] w-[116px] items-end justify-end">
+          <img
+            src={portraitUrl}
+            alt={entry.name}
+            onError={() => onBroken(portraitUrl)}
+            loading={eager ? "eager" : "lazy"}
+            decoding="async"
+            className="sx-cutout-mask-hero block h-full w-full select-none object-contain object-bottom"
+          />
+        </div>
+      ) : null}
+
+      <div className={`relative z-20 ${showPortrait ? "pr-[96px]" : ""}`}>
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-1.5">
+            {entry.rank !== null ? (
+              <span
+                className="font-mono-tab text-[10.5px] font-bold uppercase tracking-[0.06em]"
+                style={{ color: entry.isLeader ? "var(--sx-red)" : "var(--sx-ink-3)" }}
+              >
+                P{entry.rank}
+                {entry.isLeader ? " · LEAD" : ""}
+              </span>
+            ) : null}
+            <ArrowUpRight
+              className="h-3 w-3 opacity-0 transition-opacity group-hover:opacity-80"
+              style={{ color: "var(--sx-ink-2)" }}
+            />
+          </div>
+          {!showPortrait ? (
+            <NumberPlate
+              number={entry.bikeNumber}
+              oem={entry.oem}
+              division={entry.division}
+              isLeader={entry.isLeader}
+              size="xs"
+            />
+          ) : null}
+        </div>
+
+        <div className="mt-2 min-w-0">
+          {firstName ? (
+            <div
+              className="truncate text-[10px] font-semibold uppercase leading-none tracking-[0.14em]"
+              style={{ color: "var(--sx-ink-2)" }}
+            >
+              {firstName}
+            </div>
+          ) : null}
+          <div
+            className="font-display mt-0.5 truncate text-[25px] font-extrabold uppercase leading-[0.9] tracking-[-0.02em]"
+            style={{ color: "var(--sx-ink)" }}
+          >
+            {lastName}
+          </div>
+        </div>
+
+        <div className="mt-1.5 flex items-center gap-1.5">
+          {showPortrait ? (
+            <NumberPlate
+              number={entry.bikeNumber}
+              oem={entry.oem}
+              division={entry.division}
+              isLeader={entry.isLeader}
+              size="xs"
+            />
+          ) : null}
+          <OemBadge oem={entry.oem} />
+        </div>
+      </div>
+
+      <div className={`relative z-20 mt-3 ${showPortrait ? "pr-[96px]" : ""}`}>
+        <div className="flex items-baseline gap-1">
+          <span
+            className="font-display tabular-nums text-[28px] font-bold leading-none"
+            style={{ color: "var(--sx-ink)" }}
+          >
+            {entry.points}
+          </span>
+          <span className="text-[9.5px] font-semibold uppercase tracking-[0.07em]" style={{ color: "var(--sx-ink-3)" }}>
+            PTS
+          </span>
+        </div>
+        <div
+          className="font-mono-tab mt-1 text-[10.5px] font-medium"
+          style={{ color: "var(--sx-ink-2)" }}
+        >
+          {entry.wins}W · {entry.podiums}P · P{entry.avgFinish}
+        </div>
+      </div>
+    </button>
+  );
+}
+
+function CompactRiderCard({
+  entry,
+  onClick,
+}: {
+  entry: ActiveRiderEntry;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="sx-card group relative flex cursor-pointer items-center justify-between gap-3 overflow-hidden px-3.5 py-3 text-left transition-colors hover:bg-[var(--sx-surface-hover)]"
+    >
+      <span
+        aria-hidden="true"
+        className="absolute inset-y-2.5 left-0 w-[2.5px] rounded-r-full"
+        style={{ background: entry.isLeader ? "var(--sx-red-plate-bg)" : oemColorVar(entry.oem) }}
+      />
+      <div className="flex min-w-0 items-center gap-2.5 pl-1">
+        <RiderAvatar
+          riderId={entry.riderId}
+          riderName={entry.name}
+          number={entry.bikeNumber}
+          oem={entry.oem}
+          division={entry.division}
+          isLeader={entry.isLeader}
+          size="sm"
+        />
+        <div className="min-w-0">
+          <div className="flex items-center gap-1.5">
+            {entry.rank !== null ? (
+              <span
+                className="font-mono-tab shrink-0 text-[10.5px] font-bold"
+                style={{ color: entry.isLeader ? "var(--sx-red)" : "var(--sx-ink-3)" }}
+              >
+                P{entry.rank}
+              </span>
+            ) : null}
+            <span
+              className="truncate text-[13.5px] font-semibold"
+              style={{ color: "var(--sx-ink)" }}
+            >
+              {entry.name}
+            </span>
+          </div>
+          <div className="mt-0.5 truncate text-[10.5px]" style={{ color: "var(--sx-ink-3)" }}>
+            {entry.team || entry.oem}
+          </div>
+        </div>
+      </div>
+
+      <div className="shrink-0 text-right">
+        <div
+          className="font-display tabular-nums text-[18px] font-bold leading-none"
+          style={{ color: "var(--sx-ink)" }}
+        >
+          {entry.points}
+        </div>
+        <div className="font-mono-tab mt-0.5 text-[10px]" style={{ color: "var(--sx-ink-3)" }}>
+          {entry.wins}W · {entry.podiums}P
+        </div>
+      </div>
+    </button>
+  );
+}
+
+function PreSeasonRiderTile({ rider }: { rider: PreSeasonRider }) {
+  const moveLabel = formatMoveBadge(rider);
+  const divTag =
+    rider.division === "250SX-East"
+      ? "250E"
+      : rider.division === "250SX-West"
+        ? "250W"
+        : rider.division === "250SX-TBD"
+          ? "250 TBD"
+          : "450SX";
+
+  return (
+    <div
+      className="sx-card relative flex items-start justify-between gap-2.5 overflow-hidden px-3.5 py-3"
+    >
+      <span
+        aria-hidden="true"
+        className="absolute inset-y-2.5 left-0 w-[2.5px] rounded-r-full"
+        style={{ background: oemColorVar(rider.oem) }}
+      />
+      <div className="flex min-w-0 items-center gap-3 pl-1">
+        <RiderAvatar
+          riderId={rider.rider_id}
+          riderName={rider.name}
+          number={rider.number === "TBD" ? "?" : rider.number}
+          oem={rider.oem}
+          division={rider.division === "250SX-TBD" ? "250SX-East" : rider.division}
+          size="sm"
+        />
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span
+              className="truncate text-[13.5px] font-semibold"
+              style={{ color: "var(--sx-ink)" }}
+            >
+              {rider.name}
+            </span>
+            <span
+              className="font-mono-tab rounded-full px-1.5 py-[1px] text-[9.5px] font-semibold"
+              style={{ background: "var(--sx-well)", color: "var(--sx-ink-2)" }}
+            >
+              {divTag}
+            </span>
+          </div>
+          <div className="mt-0.5 truncate text-[11px]" style={{ color: "var(--sx-ink-3)" }}>
+            {rider.team}
+          </div>
+          {moveLabel ? (
+            <div
+              className="mt-1 inline-flex items-center gap-1 text-[10.5px] font-semibold"
+              style={{ color: "var(--sx-accent)" }}
+            >
+              <ArrowRight className="h-3 w-3 shrink-0" />
+              <span className="truncate">{moveLabel}</span>
+            </div>
+          ) : rider.note ? (
+            <div className="mt-1 truncate text-[10.5px]" style={{ color: "var(--sx-ink-3)" }}>
+              {rider.note}
+            </div>
+          ) : null}
+        </div>
+      </div>
+
+      <div className="flex shrink-0 flex-col items-end gap-1.5">
+        <OemBadge oem={rider.oem} />
+        <Pill tone={rider.status === "confirmed" ? "green" : "amber"}>
+          {rider.status === "confirmed" ? "Confirmed" : "TBD"}
+        </Pill>
+      </div>
+    </div>
+  );
+}
+
+function PreSeasonRidersView() {
+  const [groupBy, setGroupBy] = useState<"team" | "division" | "oem">("team");
+  const [movesOnly, setMovesOnly] = useState(false);
+  const [query, setQuery] = useState("");
+
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return PRESEASON_ROSTER_2027.filter((r) => {
+      if (movesOnly && r.move_type === "stay") return false;
+      if (q) {
+        const hay = `${r.name} ${r.team} ${r.oem} ${r.number} ${r.previous_team ?? ""} ${r.previous_oem ?? ""}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }, [movesOnly, query]);
+
+  const groups = useMemo(() => {
+    const orderDiv: Record<string, number> = {
+      "450SX": 0,
+      "250SX-East": 1,
+      "250SX-West": 2,
+      "250SX-TBD": 3,
+    };
+    const labelDiv: Record<string, string> = {
+      "450SX": "450SX",
+      "250SX-East": "250E",
+      "250SX-West": "250W",
+      "250SX-TBD": "250 TBD",
+    };
+
+    const map = new Map<string, { title: string; oem?: string; items: PreSeasonRider[]; sortKey: number }>();
+    for (const r of filtered) {
+      const key =
+        groupBy === "team" ? r.team : groupBy === "division" ? r.division : r.oem;
+      const cur = map.get(key) ?? {
+        title: groupBy === "division" ? labelDiv[key] ?? key : key,
+        oem: groupBy === "division" ? undefined : r.oem,
+        items: [],
+        sortKey: groupBy === "division" ? (orderDiv[key] ?? 9) : 0,
+      };
+      cur.items.push(r);
+      map.set(key, cur);
+    }
+    const list = Array.from(map.values());
+    if (groupBy === "division") {
+      list.sort((a, b) => a.sortKey - b.sortKey);
+    } else {
+      list.sort((a, b) => b.items.length - a.items.length || a.title.localeCompare(b.title));
+    }
+    return list;
+  }, [filtered, groupBy]);
+
+  const moves = PRESEASON_ROSTER_2027.filter((r) => r.move_type !== "stay").length;
+  const confirmed = PRESEASON_ROSTER_2027.filter((r) => r.status === "confirmed").length;
+
+  return (
+    <div className="space-y-5">
+      <PageHeader subtitle="2027 pre-season rosters organized by team, division, or OEM (no race results recorded yet)" />
+
+      {/* Compact Toolbar + Summary */}
+      <div className="sx-card flex flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-5">
+        <div className="flex min-w-[220px] flex-1 flex-wrap items-center gap-2.5">
+          <div className="relative min-w-[190px] max-w-xs flex-1">
+            <Search
+              className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2"
+              style={{ color: "var(--sx-ink-3)" }}
+            />
+            <input
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search rider, team, #..."
+              className="sx-field w-full py-1.5 pl-8 pr-3 text-[12px]"
+            />
+          </div>
+
+          <SegmentedTabs
+            tabs={[
+              { id: "team", label: "Team" },
+              { id: "division", label: "Division" },
+              { id: "oem", label: "OEM" },
+            ]}
+            value={groupBy}
+            onChange={setGroupBy}
+          />
+
+          <button
+            type="button"
+            onClick={() => setMovesOnly((v) => !v)}
+            aria-pressed={movesOnly}
+            className="cursor-pointer rounded-full px-3 py-1.5 text-[11.5px] font-semibold"
+            style={{
+              background: movesOnly ? "var(--sx-accent-bg)" : "var(--sx-well)",
+              color: movesOnly ? "var(--sx-accent)" : "var(--sx-ink-2)",
+            }}
+          >
+            Moves &amp; Step-Ups Only
+          </button>
+        </div>
+
+        <div className="font-mono-tab flex shrink-0 items-center gap-3 text-[11px]" style={{ color: "var(--sx-ink-3)" }}>
+          <span>{filtered.length}/{PRESEASON_ROSTER_2027.length}</span>
+          <span style={{ color: "var(--sx-accent)" }}>{moves} moves</span>
+          <span style={{ color: "var(--sx-green)" }}>{confirmed} locked</span>
+        </div>
+      </div>
+
+      {groups.length === 0 ? (
+        <EmptyState title="No matching riders" body="Clear the search filter or turn off Moves & Step-Ups Only." />
+      ) : (
+        <div className="space-y-6">
+          {groups.map((grp) => (
+            <section key={grp.title} className="space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2 px-1">
+                <div className="flex items-center gap-2.5">
+                  {grp.oem ? <OemBadge oem={grp.oem} /> : null}
+                  <h2
+                    className="font-display text-[20px] font-bold tracking-[-0.015em]"
+                    style={{ color: "var(--sx-ink)" }}
+                  >
+                    {grp.title}
+                  </h2>
+                </div>
+                <span className="sx-kicker">{grp.items.length} {grp.items.length === 1 ? "Rider" : "Riders"}</span>
+              </div>
+
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                {grp.items.map((r) => (
+                  <PreSeasonRiderTile key={r.rider_id} rider={r} />
+                ))}
+              </div>
+            </section>
+          ))}
+        </div>
+      )}
+    </div>
+  );
 }
 
 export function RidersPage() {
@@ -55,6 +491,11 @@ export function RidersPage() {
   const season = useAppStore((s) => s.season);
   const division = useAppStore((s) => s.division);
   const openDrawer = useAppStore((s) => s.openDrawer);
+  const [searchParams, setSearchParams] = useSearchParams();
+
+  const paramTab = searchParams.get("tab");
+  const paramRider = searchParams.get("rider") ?? "";
+  const tab: "roster" | "h2h" = paramTab === "h2h" ? "h2h" : "roster";
 
   const [analytics, setAnalytics] = useState<SeasonAnalyticsBundle | null>(() =>
     getCachedSeasonAnalytics(season),
@@ -68,16 +509,24 @@ export function RidersPage() {
   const [loading, setLoading] = useState(
     () => !(getCachedSeasonAnalytics(season) && getCachedSeasonResults(season)),
   );
-  const [tab, setTab] = useState<"h2h" | "profile" | "leaderboard">("h2h");
+  const [groupBy, setGroupBy] = useState<"standings" | "team" | "oem">("standings");
+  const [query, setQuery] = useState("");
+  const [brokenUrls, setBrokenUrls] = useState<Record<string, boolean>>({});
+  const [, bumpAssets] = useState(0);
+
   const [riderA, setRiderA] = useState(
     () => getCachedSeasonAnalytics(season)?.career_summary[0]?.rider_id ?? "",
   );
   const [riderB, setRiderB] = useState(
     () => getCachedSeasonAnalytics(season)?.career_summary[1]?.rider_id ?? "",
   );
-  const [profileRider, setProfileRider] = useState(
-    () => getCachedSeasonAnalytics(season)?.career_summary[0]?.rider_id ?? "",
-  );
+
+  useEffect(() => {
+    if (!areAssetManifestsLoaded()) {
+      void ensureAssetManifestsLoaded();
+    }
+    return subscribeAssetManifests(() => bumpAssets((n) => n + 1));
+  }, []);
 
   useEffect(() => {
     if (season === PRESEASON_SEASON) {
@@ -104,22 +553,13 @@ export function RidersPage() {
         setAnalytics(an);
         setResults(rb.results);
         setStandings(st);
-        const top = an.career_summary;
-        if (top.length >= 2) {
-          setRiderA(top[0].rider_id);
-          setRiderB(top[1].rider_id);
-          setProfileRider(top[0].rider_id);
-        } else if (top.length === 1) {
-          setRiderA(top[0].rider_id);
-          setProfileRider(top[0].rider_id);
-        }
         setLoading(false);
       })
       .catch(() => active && setLoading(false));
     return () => {
       active = false;
     };
-  }, [season, loadEffectiveSeasonResults]);
+  }, [season, loadEffectiveSeasonResults, paramRider]);
 
   const career = useMemo(() => analytics?.career_summary ?? [], [analytics]);
   const careerById = useMemo(() => new Map(career.map((c) => [c.rider_id, c])), [career]);
@@ -127,22 +567,41 @@ export function RidersPage() {
     () => new Map((overview?.riders ?? []).map((r) => [r.rider_id, r])),
     [overview?.riders],
   );
-  const eventsById = useMemo(
-    () => new Map(effectiveEvents.map((e) => [e.event_id, e])),
-    [effectiveEvents],
-  );
 
-  // Latest rank per rider across active division (and overall leader lookup for red plates)
-  const latestStandByRider = useMemo(() => {
+  // Latest rank in active division (and fallback rank across divisions)
+  const divSnapById = useMemo(() => {
+    const sub = standings.filter((s) => s.championship_division === division);
     const map = new Map<string, StandingsRow>();
-    const sorted = [...standings].sort((a, b) => a.round_number - b.round_number);
-    for (const s of sorted) {
-      if (s.championship_division === division || !map.has(s.rider_id)) {
-        map.set(s.rider_id, s);
-      }
+    if (!sub.length) return map;
+    const mx = Math.max(...sub.map((s) => s.round_number));
+    for (const s of sub) {
+      if (s.round_number === mx) map.set(s.rider_id, s);
     }
     return map;
   }, [standings, division]);
+
+  // Honor ?rider= when landing directly on Head-to-Head from RiderDrawer, picking a same-division rival for Rider B
+  useEffect(() => {
+    if (!analytics?.career_summary.length) return;
+    const careerSet = new Set(analytics.career_summary.map((c) => c.rider_id));
+    const divRanked = Array.from(divSnapById.values())
+      .filter((s) => careerSet.has(s.rider_id))
+      .sort((a, b) => a.rank - b.rank)
+      .map((s) => s.rider_id);
+
+    if (paramRider && careerSet.has(paramRider)) {
+      setRiderA(paramRider);
+      const bInSameDiv = divSnapById.has(riderB) && riderB !== paramRider;
+      if (!bInSameDiv) {
+        const sameDivRival = divRanked.find((id) => id !== paramRider);
+        const fallback = analytics.career_summary.find((c) => c.rider_id !== paramRider)?.rider_id;
+        if (sameDivRival || fallback) setRiderB(sameDivRival ?? fallback!);
+      }
+    } else if (divRanked.length >= 2 && (!divSnapById.has(riderA) || !divSnapById.has(riderB) || riderA === riderB)) {
+      setRiderA(divRanked[0]);
+      setRiderB(divRanked[1]);
+    }
+  }, [paramRider, analytics, divSnapById]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const leaderIds = useMemo(() => {
     const set = new Set<string>();
@@ -171,6 +630,55 @@ export function RidersPage() {
     [bikeByRider, riderMetaById],
   );
 
+  const rosterEntries = useMemo<ActiveRiderEntry[]>(() => {
+    const q = query.trim().toLowerCase();
+    const list: ActiveRiderEntry[] = [];
+    for (const c of career) {
+      const snap = divSnapById.get(c.rider_id);
+      if (!snap) continue;
+      if (q) {
+        const hay = `${c.rider_name} ${c.team} ${c.oem} ${getNum(c.rider_id)}`.toLowerCase();
+        if (!hay.includes(q)) continue;
+      }
+      list.push({
+        riderId: c.rider_id,
+        name: c.rider_name,
+        oem: snap.oem || c.oem,
+        team: snap.team || c.team,
+        bikeNumber: getNum(c.rider_id),
+        division,
+        rank: snap.rank,
+        points: snap.cumulative_points,
+        wins: snap.wins,
+        podiums: snap.podiums,
+        avgFinish: c.avg_finish,
+        starts: c.starts,
+        isLeader: snap.rank === 1,
+      });
+    }
+    return list.sort((a, b) => (a.rank ?? 999) - (b.rank ?? 999));
+  }, [career, divSnapById, query, getNum, division]);
+
+  const top10 = useMemo(() => rosterEntries.slice(0, 10), [rosterEntries]);
+  const fullFieldRest = useMemo(() => rosterEntries.slice(10), [rosterEntries]);
+
+  const groupedByTeamOrOem = useMemo(() => {
+    const map = new Map<string, { title: string; oem: string; items: ActiveRiderEntry[] }>();
+    for (const r of rosterEntries) {
+      const key =
+        groupBy === "team" ? r.team || `${r.oem} Privateers` : r.oem || "Other";
+      const cur = map.get(key) ?? { title: key, oem: r.oem, items: [] };
+      cur.items.push(r);
+      map.set(key, cur);
+    }
+    return Array.from(map.values())
+      .map((g) => ({
+        ...g,
+        ptsSum: g.items.reduce((s, r) => s + r.points, 0),
+      }))
+      .sort((a, b) => b.ptsSum - a.ptsSum || a.title.localeCompare(b.title));
+  }, [rosterEntries, groupBy]);
+
   const paySids = useMemo(
     () =>
       new Set(
@@ -188,6 +696,10 @@ export function RidersPage() {
   const handleInspectRound = useCallback(
     (eventId: string) => openDrawer({ kind: "round", eventId }),
     [openDrawer],
+  );
+  const handleBroken = useCallback(
+    (url: string) => setBrokenUrls((prev) => ({ ...prev, [url]: true })),
+    [],
   );
 
   const h2h = useMemo(() => {
@@ -225,9 +737,13 @@ export function RidersPage() {
     return shared.sort((a, b) => a.event_id.localeCompare(b.event_id));
   }, [results, paySids, riderA, riderB]);
 
-  const rowA = careerById.get(riderA) ?? null;
-  const rowB = careerById.get(riderB) ?? null;
+  const rowA: CareerSummaryRow | null = careerById.get(riderA) ?? null;
+  const rowB: CareerSummaryRow | null = careerById.get(riderB) ?? null;
   const nameById = useMemo(() => new Map(career.map((c) => [c.rider_id, c.rider_name])), [career]);
+  const eventsById = useMemo(
+    () => new Map(effectiveEvents.map((e) => [e.event_id, e])),
+    [effectiveEvents],
+  );
   const aWins = h2h.filter((x) => x.pos_a < x.pos_b).length;
   const bWins = h2h.filter((x) => x.pos_b < x.pos_a).length;
   const aBestEdge = h2h.filter(
@@ -257,7 +773,7 @@ export function RidersPage() {
       grid: { left: 42, right: 18, top: 40, bottom: 38 },
       xAxis: {
         type: "category",
-        data: h2h.map((x) => x.event_id.replace(`${season}-SX-`, "")),
+        data: h2h.map((x) => eventsById.get(x.event_id)?.city_state ?? x.event_id.replace(`${season}-SX-`, "")),
         axisLine: { lineStyle: { color: ct.axisLine } },
         axisLabel: { color: ct.ink3, fontSize: 11 },
       },
@@ -290,88 +806,7 @@ export function RidersPage() {
         },
       ],
     }),
-    [h2h, season, nameById, riderA, riderB, rowA?.oem, rowB?.oem, ct],
-  );
-
-  const profileRow = careerById.get(profileRider) ?? null;
-  const profileMeta = riderMetaById.get(profileRider) ?? null;
-  const profileStand = latestStandByRider.get(profileRider) ?? null;
-  const profileRaces = useMemo(
-    () =>
-      results
-        .filter((r) => r.rider_id === profileRider && paySids.has(r.session_id))
-        .sort((a, b) => {
-          const ea = eventsById.get(a.event_id)?.round_number ?? 0;
-          const eb = eventsById.get(b.event_id)?.round_number ?? 0;
-          return ea - eb;
-        }),
-    [results, profileRider, paySids, eventsById],
-  );
-
-  const profileBestLap = useMemo(() => {
-    const vals = profileRaces
-      .map((r) => r.best_lap_ms)
-      .filter((v): v is number => v !== null && v > 0);
-    return vals.length ? Math.min(...vals) : null;
-  }, [profileRaces]);
-
-  const profileSpark = useMemo(() => {
-    if (profileRaces.length < 2) return null;
-    const w = 780;
-    const h = 110;
-    const padX = 16;
-    const padY = 14;
-    const maxPos = Math.max(10, ...profileRaces.map((r) => Math.min(22, r.position)));
-    const coords = profileRaces.map((r, idx) => ({
-      x: padX + (idx / Math.max(1, profileRaces.length - 1)) * (w - padX * 2),
-      y: padY + ((Math.min(22, r.position) - 1) / Math.max(1, maxPos - 1)) * (h - padY * 2),
-    }));
-    return { w, h, coords, path: buildMonotoneSplinePath(coords) };
-  }, [profileRaces]);
-
-  const boardCols = useMemo<ColumnDef<CareerSummaryRow, unknown>[]>(
-    () => [
-      {
-        header: "Rider",
-        accessorKey: "rider_name",
-        cell: (c) => {
-          const r = c.row.original;
-          return (
-            <button
-              type="button"
-              onClick={() => handleInspectRider(r.rider_id)}
-              className="flex cursor-pointer items-center gap-2.5 text-left hover:underline"
-            >
-              <RiderAvatar
-                riderId={r.rider_id}
-                riderName={r.rider_name}
-                number={getNum(r.rider_id)}
-                oem={r.oem}
-                division={latestStandByRider.get(r.rider_id)?.championship_division ?? division}
-                isLeader={leaderIds.has(r.rider_id)}
-                size="xs"
-              />
-              <span className="font-semibold">{String(c.getValue())}</span>
-            </button>
-          );
-        },
-      },
-      {
-        header: "OEM",
-        accessorKey: "oem",
-        cell: (c) => <OemBadge oem={String(c.getValue())} />,
-      },
-      { header: "Starts", accessorKey: "starts", cell: (c) => <span className="font-mono-tab">{String(c.getValue())}</span> },
-      { header: "W", accessorKey: "wins", cell: (c) => <span className="font-mono-tab font-semibold">{String(c.getValue())}</span> },
-      { header: "Pod", accessorKey: "podiums", cell: (c) => <span className="font-mono-tab">{String(c.getValue())}</span> },
-      { header: "T5", accessorKey: "top5s", cell: (c) => <span className="font-mono-tab">{String(c.getValue())}</span> },
-      { header: "HS", accessorKey: "holeshots", cell: (c) => <span className="font-mono-tab">{String(c.getValue())}</span> },
-      { header: "DNF", accessorKey: "dnfs", cell: (c) => <span className="font-mono-tab" style={{ color: "var(--sx-ink-3)" }}>{String(c.getValue())}</span> },
-      { header: "Avg", accessorKey: "avg_finish", cell: (c) => <span className="font-mono-tab">P{String(c.getValue())}</span> },
-      { header: "Win %", accessorKey: "win_rate_pct", cell: (c) => <span className="font-mono-tab">{String(c.getValue())}%</span> },
-      { header: "Pts", accessorKey: "total_points", cell: (c) => <span className="font-display tabular-nums text-[15px] font-semibold">{String(c.getValue())}</span> },
-    ],
-    [getNum, latestStandByRider, division, leaderIds, handleInspectRider],
+    [h2h, eventsById, season, nameById, riderA, riderB, rowA?.oem, rowB?.oem, ct],
   );
 
   const h2hCols = useMemo<ColumnDef<(typeof h2h)[number], unknown>[]>(
@@ -401,66 +836,152 @@ export function RidersPage() {
   );
 
   if (season === PRESEASON_SEASON) {
-    const moves = PRESEASON_ROSTER_2027.filter((r) => r.move_type !== "stay").length;
-    const confirmed = PRESEASON_ROSTER_2027.filter((r) => r.status === "confirmed").length;
-    const tbd = PRESEASON_ROSTER_2027.length - confirmed;
-    return (
-      <div className="space-y-5">
-        <PageHeader subtitle="2027 pre-season rosters, bike numbers, and off-season moves (no race results recorded yet)" />
-        <div className="sx-card grid grid-cols-2 gap-4 px-5 py-4 sm:grid-cols-4">
-          <div>
-            <div className="sx-kicker">Tracked Riders</div>
-            <div className="font-display tabular-nums mt-1 text-[28px] font-bold leading-none" style={{ color: "var(--sx-ink)" }}>
-              {PRESEASON_ROSTER_2027.length}
-            </div>
-          </div>
-          <div>
-            <div className="sx-kicker">Moves &amp; Step-Ups</div>
-            <div className="font-display tabular-nums mt-1 text-[28px] font-bold leading-none" style={{ color: "var(--sx-accent)" }}>
-              {moves}
-            </div>
-          </div>
-          <div>
-            <div className="sx-kicker">Confirmed</div>
-            <div className="font-display tabular-nums mt-1 text-[28px] font-bold leading-none" style={{ color: "var(--sx-green)" }}>
-              {confirmed}
-            </div>
-          </div>
-          <div>
-            <div className="sx-kicker">Region / # TBD</div>
-            <div className="font-display tabular-nums mt-1 text-[28px] font-bold leading-none" style={{ color: "var(--sx-amber)" }}>
-              {tbd}
-            </div>
-          </div>
-        </div>
-        <PreSeasonRosterCard initialDivision="ALL" title="2027 Riders & Moves" />
-      </div>
-    );
+    return <PreSeasonRidersView />;
   }
 
   return (
-    <div>
-      <PageHeader subtitle={`${season} Tale of the Tape head-to-head matchups, full rider profiles, and season leaderboard`} />
-      <SegmentedTabs
-        tabs={[
-          { id: "h2h", label: "Head-to-Head" },
-          { id: "profile", label: "Rider Profile" },
-          { id: "leaderboard", label: "Leaderboard" },
-        ]}
-        value={tab}
-        onChange={setTab}
-      />
+    <div className="space-y-5">
+      <PageHeader subtitle={`${season} ${division} rider roster directory and head-to-head Tale of the Tape`} />
+
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <SegmentedTabs
+          tabs={[
+            { id: "roster", label: "Roster" },
+            { id: "h2h", label: "Head-to-Head" },
+          ]}
+          value={tab}
+          onChange={(next) => {
+            const p = new URLSearchParams(searchParams);
+            p.set("tab", next);
+            setSearchParams(p, { replace: true });
+          }}
+        />
+        {tab === "roster" ? (
+          <div className="flex flex-wrap items-center gap-2.5">
+            <div className="relative min-w-[180px]">
+              <Search
+                className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2"
+                style={{ color: "var(--sx-ink-3)" }}
+              />
+              <input
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Search rider, team, #..."
+                className="sx-field w-full py-1.5 pl-8 pr-3 text-[12px]"
+              />
+            </div>
+            <SegmentedTabs
+              tabs={[
+                { id: "standings", label: "Standings" },
+                { id: "team", label: "Team" },
+                { id: "oem", label: "OEM" },
+              ]}
+              value={groupBy}
+              onChange={setGroupBy}
+            />
+          </div>
+        ) : null}
+      </div>
 
       {loading ? (
-        <SkeletonCard height={380} />
+        <SkeletonCard height={420} />
       ) : !career.length ? (
         <EmptyState title="No rider stats" body="Select another season." />
-      ) : tab === "h2h" ? (
+      ) : tab === "roster" ? (
+        rosterEntries.length === 0 ? (
+          <EmptyState title="No riders match" body="Clear the search query or switch division." />
+        ) : groupBy === "standings" ? (
+          <div className="space-y-6">
+            {/* Top 10 Featured Contenders Grid */}
+            <section className="space-y-3">
+              <div className="flex items-baseline justify-between px-1">
+                <h2
+                  className="font-display text-[22px] font-bold tracking-[-0.015em]"
+                  style={{ color: "var(--sx-ink)" }}
+                >
+                  Top 10 Contenders
+                </h2>
+                <span className="sx-kicker">Click any card to open Rider Drawer</span>
+              </div>
+              <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                {top10.map((entry) => (
+                  <FeaturedRiderCard
+                    key={entry.riderId}
+                    entry={entry}
+                    brokenUrls={brokenUrls}
+                    onBroken={handleBroken}
+                    onClick={() => handleInspectRider(entry.riderId)}
+                    eager
+                  />
+                ))}
+              </div>
+            </section>
+
+            {/* Full Field */}
+            {fullFieldRest.length > 0 ? (
+              <section className="space-y-3">
+                <div className="flex items-baseline justify-between px-1">
+                  <h2
+                    className="font-display text-[20px] font-bold tracking-[-0.015em]"
+                    style={{ color: "var(--sx-ink)" }}
+                  >
+                    Full {division} Field
+                  </h2>
+                  <span className="sx-kicker">{fullFieldRest.length} Riders</span>
+                </div>
+                <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                  {fullFieldRest.map((entry) => (
+                    <CompactRiderCard
+                      key={entry.riderId}
+                      entry={entry}
+                      onClick={() => handleInspectRider(entry.riderId)}
+                    />
+                  ))}
+                </div>
+              </section>
+            ) : null}
+          </div>
+        ) : (
+          <div className="space-y-6">
+            {groupedByTeamOrOem.map((grp) => (
+              <section key={grp.title} className="space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2 px-1">
+                  <div className="flex items-center gap-2.5">
+                    <OemBadge oem={grp.oem} />
+                    <h2
+                      className="font-display text-[20px] font-bold tracking-[-0.015em]"
+                      style={{ color: "var(--sx-ink)" }}
+                    >
+                      {grp.title}
+                    </h2>
+                  </div>
+                  <span className="sx-kicker font-mono-tab">
+                    {grp.items.length} {grp.items.length === 1 ? "Rider" : "Riders"} · {grp.ptsSum} PTS
+                  </span>
+                </div>
+                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                  {grp.items.map((entry) => (
+                    <CompactRiderCard
+                      key={entry.riderId}
+                      entry={entry}
+                      onClick={() => handleInspectRider(entry.riderId)}
+                    />
+                  ))}
+                </div>
+              </section>
+            ))}
+          </div>
+        )
+      ) : (
         <div className="space-y-5">
           <div className="sx-card grid gap-4 p-5 sm:grid-cols-2">
             <label className="block">
               <span className="sx-kicker mb-1.5 block">Rider A</span>
-              <select value={riderA} onChange={(e) => setRiderA(e.target.value)} className="sx-field w-full px-3.5 py-2.5 text-[13px] font-medium">
+              <select
+                value={riderA}
+                onChange={(e) => setRiderA(e.target.value)}
+                className="sx-field w-full px-3.5 py-2.5 text-[13px] font-medium"
+              >
                 {career.map((c) => (
                   <option key={c.rider_id} value={c.rider_id}>
                     {c.rider_name} ({c.oem})
@@ -470,7 +991,11 @@ export function RidersPage() {
             </label>
             <label className="block">
               <span className="sx-kicker mb-1.5 block">Rider B</span>
-              <select value={riderB} onChange={(e) => setRiderB(e.target.value)} className="sx-field w-full px-3.5 py-2.5 text-[13px] font-medium">
+              <select
+                value={riderB}
+                onChange={(e) => setRiderB(e.target.value)}
+                className="sx-field w-full px-3.5 py-2.5 text-[13px] font-medium"
+              >
                 {career.map((c) => (
                   <option key={c.rider_id} value={c.rider_id}>
                     {c.rider_name} ({c.oem})
@@ -481,10 +1006,12 @@ export function RidersPage() {
           </div>
 
           {!rowA || !rowB || !h2h.length ? (
-            <EmptyState title="No shared Main Events" body="Pick two riders racing in the same division." />
+            <EmptyState
+              title="No shared Main Events"
+              body="Pick two riders racing in the same division."
+            />
           ) : (
             <>
-              {/* Tale of the Tape Card */}
               <section className="sx-card relative overflow-hidden p-5 sm:p-6">
                 <div className="pointer-events-none absolute inset-x-0 top-0 grid h-[3px] grid-cols-2">
                   <span style={{ background: oemColorVar(rowA.oem) }} />
@@ -492,7 +1019,6 @@ export function RidersPage() {
                 </div>
 
                 <div className="grid items-center gap-4 md:grid-cols-[1fr_auto_1fr]">
-                  {/* Rider A Wing */}
                   <button
                     type="button"
                     onClick={() => handleInspectRider(rowA.rider_id)}
@@ -503,7 +1029,7 @@ export function RidersPage() {
                       riderName={rowA.rider_name}
                       number={getNum(rowA.rider_id)}
                       oem={rowA.oem}
-                      division={latestStandByRider.get(rowA.rider_id)?.championship_division ?? division}
+                      division={division as Division}
                       isLeader={leaderIds.has(rowA.rider_id)}
                       size="lg"
                       eager
@@ -522,7 +1048,6 @@ export function RidersPage() {
                     </div>
                   </button>
 
-                  {/* Center Scoreboard */}
                   <div className="text-center">
                     <div className="sx-kicker">Tale of the Tape · {h2h.length} Shared Mains</div>
                     <div
@@ -537,7 +1062,6 @@ export function RidersPage() {
                     </div>
                   </div>
 
-                  {/* Rider B Wing */}
                   <button
                     type="button"
                     onClick={() => handleInspectRider(rowB.rider_id)}
@@ -560,7 +1084,7 @@ export function RidersPage() {
                       riderName={rowB.rider_name}
                       number={getNum(rowB.rider_id)}
                       oem={rowB.oem}
-                      division={latestStandByRider.get(rowB.rider_id)?.championship_division ?? division}
+                      division={division as Division}
                       isLeader={leaderIds.has(rowB.rider_id)}
                       size="lg"
                       eager
@@ -568,11 +1092,18 @@ export function RidersPage() {
                   </button>
                 </div>
 
-                {/* Tug-of-War Stat Bars */}
                 <div className="mt-6 space-y-3.5">
                   {tapeStats.map((st) => {
-                    const effA = st.invert ? (st.rightScore > 0 ? 1 / Math.max(0.5, st.leftScore) : 1) : st.leftScore;
-                    const effB = st.invert ? (st.leftScore > 0 ? 1 / Math.max(0.5, st.rightScore) : 1) : st.rightScore;
+                    const effA = st.invert
+                      ? st.rightScore > 0
+                        ? 1 / Math.max(0.5, st.leftScore)
+                        : 1
+                      : st.leftScore;
+                    const effB = st.invert
+                      ? st.leftScore > 0
+                        ? 1 / Math.max(0.5, st.rightScore)
+                        : 1
+                      : st.rightScore;
                     const total = effA + effB;
                     const leftPct = total > 0 ? Math.round((effA / total) * 100) : 50;
                     const rightPct = 100 - leftPct;
@@ -623,229 +1154,16 @@ export function RidersPage() {
                 </div>
               </section>
 
-              <ChartCard title="Shared Main Event Finishes" option={h2hOption} height={320} filename={`h2h_${season}`} />
+              <ChartCard
+                title="Shared Main Event Finishes"
+                option={h2hOption}
+                height={320}
+                filename={`h2h_${season}`}
+              />
               <DataTable data={h2h} columns={h2hCols} maxHeight={380} />
             </>
           )}
         </div>
-      ) : tab === "profile" ? (
-        <div className="space-y-5">
-          <div className="sx-card p-5">
-            <label className="block max-w-sm">
-              <span className="sx-kicker mb-1.5 block">Select Rider</span>
-              <select value={profileRider} onChange={(e) => setProfileRider(e.target.value)} className="sx-field w-full px-3.5 py-2.5 text-[13px] font-medium">
-                {career.map((c) => (
-                  <option key={c.rider_id} value={c.rider_id}>
-                    {c.rider_name} ({c.oem})
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
-
-          {profileRow ? (
-            <>
-              {/* Full-width Rider Profile Hero matching RiderDrawer */}
-              <section className="sx-card relative overflow-hidden p-6">
-                <span
-                  aria-hidden="true"
-                  className="absolute inset-x-0 top-0 h-[3px]"
-                  style={{
-                    background: leaderIds.has(profileRow.rider_id)
-                      ? "var(--sx-red-plate-bg)"
-                      : oemColorVar(profileRow.oem),
-                  }}
-                />
-                <div className="flex flex-wrap items-center justify-between gap-4">
-                  <div className="flex items-center gap-4">
-                    <RiderAvatar
-                      riderId={profileRow.rider_id}
-                      riderName={profileRow.rider_name}
-                      number={getNum(profileRow.rider_id)}
-                      oem={profileRow.oem}
-                      division={profileStand?.championship_division ?? division}
-                      isLeader={leaderIds.has(profileRow.rider_id)}
-                      size="lg"
-                      eager
-                    />
-                    <div>
-                      <div className="sx-kicker">
-                        {leaderIds.has(profileRow.rider_id)
-                          ? `${season} Points Leader`
-                          : `${season} Rider Profile`}
-                      </div>
-                      <h2
-                        className="font-display mt-0.5 text-[32px] font-bold leading-none"
-                        style={{ color: "var(--sx-ink)" }}
-                      >
-                        {profileRow.rider_name}
-                      </h2>
-                      <div className="mt-2 flex flex-wrap items-center gap-2 text-[12px]" style={{ color: "var(--sx-ink-3)" }}>
-                        <OemBadge oem={profileRow.oem} showName />
-                        {profileRow.team ? <span>{profileRow.team}</span> : null}
-                        {profileMeta?.hometown ? <span>· {profileMeta.hometown}</span> : null}
-                      </div>
-                    </div>
-                  </div>
-                  <div className="text-right">
-                    <div className="sx-kicker">Season Total</div>
-                    <div
-                      className="font-display tabular-nums text-[44px] font-bold leading-none"
-                      style={{ color: "var(--sx-ink)" }}
-                    >
-                      {profileRow.total_points}
-                    </div>
-                    <div className="text-[11.5px]" style={{ color: "var(--sx-ink-3)" }}>
-                      {profileStand ? `P${profileStand.rank} in ${profileStand.championship_division}` : `${profileRow.starts} starts`}
-                    </div>
-                  </div>
-                </div>
-
-                {/* Soft tinted 6-stat grid */}
-                <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-                  {[
-                    { label: "Starts", value: profileRow.starts, sub: profileRow.oem },
-                    { label: "Wins", value: profileRow.wins, sub: `${profileRow.win_rate_pct}%` },
-                    { label: "Podiums", value: profileRow.podiums, sub: `${profileRow.podium_rate_pct}%` },
-                    { label: "Top 5", value: profileRow.top5s, sub: `${profileRow.top10s} Top 10` },
-                    { label: "Avg Finish", value: `P${profileRow.avg_finish}`, sub: `${profileRow.dnfs} DNFs` },
-                    { label: "Best Lap", value: profileBestLap ? formatMs(profileBestLap) : "—", sub: `${profileRow.holeshots} HS` },
-                  ].map((stat) => (
-                    <div
-                      key={stat.label}
-                      className="rounded-[16px] px-3.5 py-3"
-                      style={{ background: "var(--sx-well)" }}
-                    >
-                      <div className="sx-kicker">{stat.label}</div>
-                      <div
-                        className="font-display tabular-nums mt-1 text-[22px] font-semibold leading-tight"
-                        style={{ color: "var(--sx-ink)" }}
-                      >
-                        {stat.value}
-                      </div>
-                      <div className="mt-0.5 truncate text-[10.5px]" style={{ color: "var(--sx-ink-3)" }}>
-                        {stat.sub}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-
-                {/* Finish Trajectory Sparkline */}
-                {profileSpark ? (
-                  <div className="mt-5 rounded-[18px] p-4" style={{ background: "var(--sx-well)" }}>
-                    <div className="mb-2 flex items-baseline justify-between">
-                      <span className="sx-kicker">Finish Trajectory (P1 at Top)</span>
-                      <span className="text-[11px]" style={{ color: "var(--sx-ink-3)" }}>
-                        {season} Mains
-                      </span>
-                    </div>
-                    <svg
-                      viewBox={`0 0 ${profileSpark.w} ${profileSpark.h}`}
-                      className="h-[110px] w-full overflow-visible"
-                      role="img"
-                      aria-label="Rider finish trajectory"
-                    >
-                      <path
-                        d={profileSpark.path}
-                        fill="none"
-                        style={{ stroke: oemColorVar(profileRow.oem) }}
-                        strokeWidth="2.4"
-                        strokeLinecap="round"
-                      />
-                      {profileSpark.coords.map((pt, i) => {
-                        const res = profileRaces[i];
-                        const tier = classifyFinishTier(res.position, res.status);
-                        return (
-                          <circle
-                            key={`${res.event_id}-${i}`}
-                            cx={pt.x}
-                            cy={pt.y}
-                            r="4"
-                            style={{ fill: tierColorVar(tier), stroke: "var(--sx-well)" }}
-                            strokeWidth="1.8"
-                          >
-                            <title>{`${res.event_id}: P${res.position} (+${res.points_earned} pts)`}</title>
-                          </circle>
-                        );
-                      })}
-                    </svg>
-                  </div>
-                ) : null}
-              </section>
-
-              {/* Clickable Round-by-Round Log matching RiderDrawer */}
-              <section className="sx-card p-5">
-                <div className="mb-3 flex items-baseline justify-between">
-                  <span className="sx-kicker">Season Log</span>
-                  <span className="text-[11px]" style={{ color: "var(--sx-ink-3)" }}>
-                    Click any round to open Round Drawer
-                  </span>
-                </div>
-                <div className="grid gap-1.5 sm:grid-cols-2">
-                  {profileRaces.map((res) => {
-                    const ev = eventsById.get(res.event_id);
-                    const tier = classifyFinishTier(res.position, res.status);
-                    const officialHs =
-                      res.holeshot && (res.holeshot_source === "official" || res.holeshot_source === "manual");
-                    return (
-                      <button
-                        key={`${res.session_id}-${res.event_id}`}
-                        type="button"
-                        onClick={() => handleInspectRound(res.event_id)}
-                        className="flex cursor-pointer items-center justify-between gap-3 rounded-[14px] px-3.5 py-2.5 text-left transition-colors hover:bg-[var(--sx-surface-wash)]"
-                        style={{ background: "var(--sx-well)" }}
-                      >
-                        <div className="flex min-w-0 items-center gap-3">
-                          <span
-                            className="h-2.5 w-2.5 shrink-0 rounded-full"
-                            style={{ background: tierColorVar(tier) }}
-                          />
-                          <span className="font-mono-tab w-8 shrink-0 text-[11.5px] font-semibold" style={{ color: "var(--sx-ink-3)" }}>
-                            R{ev ? String(ev.round_number).padStart(2, "0") : "—"}
-                          </span>
-                          <div className="min-w-0">
-                            <div className="flex items-center gap-1.5">
-                              <span className="truncate text-[13px] font-semibold" style={{ color: "var(--sx-ink)" }}>
-                                {ev?.city_state || res.event_id}
-                              </span>
-                              {officialHs ? (
-                                <span
-                                  className="shrink-0 rounded-full px-1.5 py-[1px] text-[9px] font-bold uppercase tracking-[0.06em]"
-                                  style={{
-                                    background: "var(--sx-pill-active-bg)",
-                                    color: "var(--sx-pill-active-ink)",
-                                  }}
-                                >
-                                  HS
-                                </span>
-                              ) : null}
-                            </div>
-                            <div className="font-mono-tab text-[10.5px]" style={{ color: "var(--sx-ink-3)" }}>
-                              {ev ? cityShortLabel(ev.city_state || ev.event_name) : ""} · {res.best_lap_ms ? formatMs(res.best_lap_ms) : res.status}
-                            </div>
-                          </div>
-                        </div>
-                        <div className="shrink-0 text-right">
-                          <div className="font-display tabular-nums text-[16px] font-semibold leading-tight" style={{ color: "var(--sx-ink)" }}>
-                            P{res.position}
-                          </div>
-                          <div className="font-mono-tab text-[10.5px]" style={{ color: "var(--sx-ink-3)" }}>
-                            +{res.points_earned}
-                          </div>
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-              </section>
-            </>
-          ) : null}
-        </div>
-      ) : (
-        <>
-          <DataTable data={career} columns={boardCols} searchable searchPlaceholder="Filter rider, OEM..." maxHeight={560} />
-          <ExportBar rows={career as unknown as Record<string, unknown>[]} filenameStem={`sx_riders_${season}`} />
-        </>
       )}
     </div>
   );
