@@ -1,5 +1,6 @@
 /** Fetch + in-memory cache layer (with sync getters for zero-flash navigation) for static `data/v1/` artifacts. */
 
+import { PRESEASON_SEASON } from "./preseason2027";
 import type {
   CareerSummaryRow,
   ColumnarTable,
@@ -104,6 +105,7 @@ export function getCachedStandings(season: number): StandingsRow[] | null {
 }
 
 export function loadStandings(season: number): Promise<StandingsRow[]> {
+  if (season === PRESEASON_SEASON) return Promise.resolve([]);
   const key = `standings:${season}`;
   const cached = resolvedCache.get(key) as StandingsRow[] | undefined;
   if (cached) return Promise.resolve(cached);
@@ -120,6 +122,7 @@ export function getCachedSeasonResults(season: number): SeasonResultsBundle | nu
 }
 
 export function loadSeasonResults(season: number): Promise<SeasonResultsBundle> {
+  if (season === PRESEASON_SEASON) return Promise.resolve({ season, results: [], lineups: [] });
   const key = `results:${season}`;
   const cached = resolvedCache.get(key) as SeasonResultsBundle | undefined;
   if (cached) return Promise.resolve(cached);
@@ -142,6 +145,17 @@ export function getCachedSeasonAnalytics(season: number): SeasonAnalyticsBundle 
 }
 
 export function loadSeasonAnalytics(season: number): Promise<SeasonAnalyticsBundle> {
+  if (season === PRESEASON_SEASON) {
+    return Promise.resolve({
+      season,
+      career_summary: [],
+      oem_summary: [],
+      team_summary: [],
+      qual_to_main: [],
+      holeshot_conversion: { holeshot_races: 0, win_rate_pct: 0, podium_rate_pct: 0, top5_rate_pct: 0 },
+      oem_segment_dominance: [],
+    });
+  }
   const key = `analytics:${season}`;
   const cached = resolvedCache.get(key) as SeasonAnalyticsBundle | undefined;
   if (cached) return Promise.resolve(cached);
@@ -172,6 +186,9 @@ export function getCachedEventTelemetry(eventId: string): EventTelemetryBundle |
 }
 
 export function loadEventTelemetry(eventId: string): Promise<EventTelemetryBundle> {
+  if (eventId.startsWith(`${PRESEASON_SEASON}-`)) {
+    return Promise.resolve({ event_id: eventId, season: PRESEASON_SEASON, sessions: {} });
+  }
   const key = `telemetry:${eventId}`;
   const cached = resolvedCache.get(key) as EventTelemetryBundle | undefined;
   if (cached) return Promise.resolve(cached);

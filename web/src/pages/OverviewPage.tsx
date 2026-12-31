@@ -3,13 +3,16 @@ import { motion } from "motion/react";
 
 import { useAppData } from "../components/AppContext";
 import { EmptyState, SkeletonCard } from "../components/Primitives";
-import { PointsTrajectoryCard } from "../components/overview/PointsTrajectoryCard";
+import { LeaderShowcaseCard } from "../components/overview/LeaderShowcaseCard";
 import { RoundSpotlightCard } from "../components/overview/RoundSpotlightCard";
 import { RoundStrip } from "../components/overview/RoundStrip";
+import { ScheduleCard } from "../components/overview/ScheduleCard";
 import { StandingsLedgerCard } from "../components/overview/StandingsLedgerCard";
+import { PreSeasonPitBoard } from "../components/preseason/PreSeasonPitBoard";
+import { PRESEASON_SEASON } from "../data/preseason2027";
 import {
   buildRiderLedger,
-  buildTrajectory,
+  computeMainHighlights,
   computeSpotlightData,
   findPointsPayingSession,
 } from "../components/overview/overviewUtils";
@@ -37,8 +40,7 @@ const LazyTourMapCard = lazy(loadTourMap);
 const TOGGLE_SPRING = { type: "spring" as const, stiffness: 380, damping: 32, mass: 0.72 };
 
 export function OverviewPage() {
-  const { manifest, overview, effectiveEvents, loadEffectiveSeasonResults } =
-    useAppData();
+  const { overview, effectiveEvents, loadEffectiveSeasonResults } = useAppData();
   const season = useAppStore((s) => s.season);
   const division = useAppStore((s) => s.division);
   const cleanLapsOnly = useAppStore((s) => s.cleanLapsOnly);
@@ -52,16 +54,25 @@ export function OverviewPage() {
     () => getCachedSeasonResults(season)?.results ?? [],
   );
   const [loading, setLoading] = useState<boolean>(
-    () => !(getCachedStandings(season) && getCachedSeasonAnalytics(season) && getCachedSeasonResults(season)),
+    () =>
+      !(
+        getCachedStandings(season) &&
+        getCachedSeasonAnalytics(season) &&
+        getCachedSeasonResults(season)
+      ),
   );
 
-  const [heroView, setHeroView] = useState<"trajectory" | "map">("trajectory");
+  const [heroView, setHeroView] = useState<"leader" | "map">("leader");
   const [selectedEventId, setSelectedEventId] = useState<string | null>(null);
   const [hoveredEventId, setHoveredEventId] = useState<string | null>(null);
   const [hoveredRiderId, setHoveredRiderId] = useState<string | null>(null);
   const [telemetry, setTelemetry] = useState<EventTelemetryBundle | null>(null);
 
   useEffect(() => {
+    if (season === PRESEASON_SEASON) {
+      setLoading(false);
+      return;
+    }
     let active = true;
     const cachedSt = getCachedStandings(season);
     const cachedAn = getCachedSeasonAnalytics(season);
@@ -69,6 +80,7 @@ export function OverviewPage() {
     if (cachedSt && cachedAn && cachedRb) {
       setStandings(cachedSt);
       setAnalytics(cachedAn);
+      setResults(cachedRb.results);
       setLoading(false);
     } else {
       setLoading(true);
@@ -129,7 +141,7 @@ export function OverviewPage() {
   }, [seasonEvents, selectedEventId]);
 
   useEffect(() => {
-    if (!activeEvent) {
+    if (season === PRESEASON_SEASON || !activeEvent) {
       setTelemetry(null);
       return;
     }
@@ -149,7 +161,7 @@ export function OverviewPage() {
     return () => {
       active = false;
     };
-  }, [activeEvent]);
+  }, [season, activeEvent]);
 
   const divSnap = useMemo(() => {
     const sub = standings.filter((r) => r.championship_division === division);
@@ -163,48 +175,6 @@ export function OverviewPage() {
 
   const leader = divSnap[0];
   const runnerUp = divSnap[1];
-
-  const trajectoryPoints = useMemo(
-    () =>
-      buildTrajectory(
-        standings,
-        seasonEvents,
-        division,
-        leader?.rider_id,
-        runnerUp?.rider_id,
-      ),
-    [standings, seasonEvents, division, leader?.rider_id, runnerUp?.rider_id],
-  );
-
-  const riderSeriesMap = useMemo(() => {
-    const out = new Map<string, (number | null)[]>();
-    if (!trajectoryPoints.length) return out;
-    const nested = new Map<string, Map<number, number>>();
-    for (const r of standings) {
-      if (r.championship_division !== division) continue;
-      let m = nested.get(r.rider_id);
-      if (!m) {
-        m = new Map<number, number>();
-        nested.set(r.rider_id, m);
-      }
-      m.set(r.round_number, r.cumulative_points);
-    }
-    for (const entry of divSnap) {
-      const m = nested.get(entry.rider_id);
-      if (m) {
-        out.set(
-          entry.rider_id,
-          trajectoryPoints.map((pt) => m.get(pt.roundNumber) ?? null),
-        );
-      }
-    }
-    return out;
-  }, [standings, division, divSnap, trajectoryPoints]);
-
-  const hoveredRider = useMemo(() => {
-    if (!hoveredRiderId) return null;
-    return divSnap.find((r) => r.rider_id === hoveredRiderId) ?? null;
-  }, [divSnap, hoveredRiderId]);
 
   const ledgerEntries = useMemo(
     () =>
@@ -220,18 +190,43 @@ export function OverviewPage() {
     [divSnap, seasonEvents, seasonSessions, results, overview?.riders, division, activeEvent],
   );
 
+  // Leader's bike number & avg finish in active division points-paying mains
+  const leaderMeta = useMemo(() => {
+    if (!leader) return { bikeNumber: "1", avgFinish: "—" };
+    const bikeNumber = ledgerEntries[0]?.bikeNumber ?? "1";
+    const payingIds = new Set(
+      seasonSessions
+        .filter((s) => s.is_points_paying && s.championship_division === division)
+        .map((s) => s.session_id),
+    );
+    const mains = results.filter(
+      (r) =>
+        r.rider_id === leader.rider_id &&
+        payingIds.has(r.session_id) &&
+        r.status.toUpperCase() === "FIN",
+    );
+    const avgFinish = mains.length
+      ? `P${(mains.reduce((sum, r) => sum + r.position, 0) / mains.length).toFixed(1)}`
+      : "—";
+    return { bikeNumber, avgFinish };
+  }, [leader, ledgerEntries, seasonSessions, division, results]);
+
   const { session: activeSession, isFallbackDivision } = useMemo(() => {
     if (!activeEvent) return { session: null, isFallbackDivision: false };
     return findPointsPayingSession(activeEvent.event_id, division, seasonSessions);
   }, [activeEvent, division, seasonSessions]);
 
-  const activeTop5 = useMemo(() => {
+  const activeMainResults = useMemo(() => {
     if (!activeSession) return [];
     return results
       .filter((r) => r.session_id === activeSession.session_id)
-      .sort((a, b) => a.position - b.position)
-      .slice(0, 5);
+      .sort((a, b) => a.position - b.position);
   }, [activeSession, results]);
+
+  const activeTop5 = useMemo(() => activeMainResults.slice(0, 5), [activeMainResults]);
+
+  const activeTelemetry =
+    telemetry?.event_id === activeEvent?.event_id ? telemetry : null;
 
   const qualMap = useMemo(() => {
     const map = new Map<string, { qualPos: number; posDelta: number }>();
@@ -250,11 +245,22 @@ export function OverviewPage() {
       computeSpotlightData(
         activeTop5,
         activeSession,
-        telemetry?.event_id === activeEvent?.event_id ? telemetry : null,
+        activeTelemetry,
         qualMap,
         cleanLapsOnly,
       ),
-    [activeTop5, activeSession, telemetry, activeEvent, qualMap, cleanLapsOnly],
+    [activeTop5, activeSession, activeTelemetry, qualMap, cleanLapsOnly],
+  );
+
+  const highlights = useMemo(
+    () =>
+      computeMainHighlights(
+        activeMainResults,
+        activeSession,
+        activeTelemetry,
+        cleanLapsOnly,
+      ),
+    [activeMainResults, activeSession, activeTelemetry, cleanLapsOnly],
   );
 
   const handleInspectRider = useCallback(
@@ -269,7 +275,9 @@ export function OverviewPage() {
   const handleHoverEvent = useCallback((eventId: string | null) => setHoveredEventId(eventId), []);
   const handleHoverRider = useCallback((riderId: string | null) => setHoveredRiderId(riderId), []);
 
-  const seasonHasSectors = manifest?.has_sectors_by_season?.[String(season)] ?? false;
+  if (season === PRESEASON_SEASON) {
+    return <PreSeasonPitBoard division={division} />;
+  }
 
   if (loading) {
     return (
@@ -277,10 +285,10 @@ export function OverviewPage() {
         <SkeletonCard height={68} />
         <div className="grid gap-6 lg:grid-cols-[1.22fr_0.98fr]">
           <div className="space-y-5">
-            <SkeletonCard height={290} />
-            <SkeletonCard height={420} />
+            <SkeletonCard height={220} />
+            <SkeletonCard height={460} />
           </div>
-          <SkeletonCard height={730} />
+          <SkeletonCard height={640} />
         </div>
       </div>
     );
@@ -298,12 +306,12 @@ export function OverviewPage() {
   const heroToggle = (
     <div
       role="tablist"
-      aria-label="Overview hero view"
+      aria-label="Pit Board view"
       className="sx-capsule inline-flex shrink-0 items-center p-1"
     >
       {(
         [
-          { id: "trajectory", label: "Trajectory" },
+          { id: "leader", label: "Leader" },
           { id: "map", label: "Tour Map" },
         ] as const
       ).map((opt) => {
@@ -352,34 +360,30 @@ export function OverviewPage() {
       />
 
       <div className="grid items-start gap-6 xl:grid-cols-[1.22fr_0.98fr]">
+        {/* Paired Left Column: Red Plate Leader + Standings OR Tour Map + Schedule */}
         <div className="min-w-0 space-y-6">
-          {/* Compact top-left hero section with Trajectory | Tour Map toggle */}
           <div>
             <div className="mb-2 flex items-center justify-between gap-3 px-1">
               <span className="sx-kicker">
-                {season} {division} · {heroView === "map" ? "US Tour Map" : "Points Trajectory"}
+                {season} {division} ·{" "}
+                {heroView === "map" ? "Tour Map & Schedule" : "Leader & Standings"}
               </span>
               {heroToggle}
             </div>
 
-            {heroView === "trajectory" ? (
-              <PointsTrajectoryCard
-                season={season}
+            {heroView === "leader" ? (
+              <LeaderShowcaseCard
                 division={division}
                 leader={leader}
                 runnerUp={runnerUp}
-                points={trajectoryPoints}
-                selectedEventId={activeEvent?.event_id ?? null}
-                hoveredEventId={hoveredEventId}
-                hoveredRider={hoveredRider}
-                riderSeriesMap={riderSeriesMap}
-                onHoverEvent={handleHoverEvent}
-                onSelectEvent={handleSelectEvent}
+                bikeNumber={leaderMeta.bikeNumber}
+                avgFinish={leaderMeta.avgFinish}
+                onInspectRider={handleInspectRider}
               />
             ) : (
               <Suspense
                 fallback={
-                  <div className="sx-skeleton h-[310px] w-full rounded-[20px]" />
+                  <div className="sx-skeleton h-[460px] w-full rounded-[22px]" />
                 }
               >
                 <LazyTourMapCard
@@ -398,16 +402,31 @@ export function OverviewPage() {
             )}
           </div>
 
-          <StandingsLedgerCard
-            division={division}
-            entries={ledgerEntries}
-            hoveredEventId={hoveredEventId}
-            hoveredRiderId={hoveredRiderId}
-            onHoverEvent={handleHoverEvent}
-            onHoverRider={handleHoverRider}
-            onSelectEvent={handleSelectEvent}
-            onInspectRider={handleInspectRider}
-          />
+          {heroView === "leader" ? (
+            <StandingsLedgerCard
+              division={division}
+              entries={ledgerEntries}
+              hoveredEventId={hoveredEventId}
+              hoveredRiderId={hoveredRiderId}
+              onHoverEvent={handleHoverEvent}
+              onHoverRider={handleHoverRider}
+              onSelectEvent={handleSelectEvent}
+              onInspectRider={handleInspectRider}
+            />
+          ) : (
+            <ScheduleCard
+              season={season}
+              division={division}
+              events={seasonEvents}
+              sessions={seasonSessions}
+              results={results}
+              selectedEventId={activeEvent?.event_id ?? null}
+              hoveredEventId={hoveredEventId}
+              onHoverEvent={handleHoverEvent}
+              onSelectEvent={handleSelectEvent}
+              onInspectRound={handleInspectRound}
+            />
+          )}
         </div>
 
         <div className="min-w-0">
@@ -417,8 +436,7 @@ export function OverviewPage() {
             division={division}
             isFallbackDivision={isFallbackDivision}
             riders={spotlight.riders}
-            hasSectors={spotlight.hasSectors && seasonHasSectors}
-            holeshotStats={analytics?.holeshot_conversion ?? null}
+            highlights={highlights}
             cleanLapsOnly={cleanLapsOnly}
             hoveredRiderId={hoveredRiderId}
             onHoverRider={handleHoverRider}

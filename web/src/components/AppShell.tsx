@@ -19,6 +19,7 @@ import {
   X,
 } from "lucide-react";
 
+import { PRESEASON_SEASON } from "../data/preseason2027";
 import type { Division } from "../data/types";
 import { applyThemeToDocument, useAppStore } from "../store/useAppStore";
 import { useAppData } from "./AppContext";
@@ -32,7 +33,7 @@ interface NavItem {
 }
 
 const NAV_ITEMS: NavItem[] = [
-  { to: "/", label: "Overview", icon: LayoutDashboard, group: 0 },
+  { to: "/", label: "Pit Board", icon: LayoutDashboard, group: 0 },
   { to: "/standings", label: "Standings", icon: BarChart3, group: 0 },
   { to: "/races", label: "Race Center", icon: Flag, group: 0 },
   { to: "/telemetry", label: "Lap Telemetry", icon: Timer, group: 1 },
@@ -54,7 +55,7 @@ function pageTitleForPath(pathname: string): string {
   const hit = NAV_ITEMS.find((item) =>
     item.to === "/" ? pathname === "/" : pathname.startsWith(item.to),
   );
-  return hit?.label ?? "Overview";
+  return hit?.label ?? "Pit Board";
 }
 
 const PILL_SPRING = { type: "spring" as const, stiffness: 360, damping: 30, mass: 0.72 };
@@ -218,7 +219,10 @@ function CapsuleControls({ compact = false }: { compact?: boolean }) {
   const setDivision = useAppStore((s) => s.setDivision);
   const setCleanLapsOnly = useAppStore((s) => s.setCleanLapsOnly);
 
-  const seasons = manifest?.seasons ? [...manifest.seasons].reverse() : [2026];
+  const baseSeasons = manifest?.seasons ? [...manifest.seasons].reverse() : [2026];
+  const seasons = baseSeasons.includes(PRESEASON_SEASON)
+    ? baseSeasons
+    : [PRESEASON_SEASON, ...baseSeasons];
 
   return (
     <div
@@ -349,6 +353,10 @@ export function AppShell({
   }, [theme]);
 
   const title = pageTitleForPath(location.pathname);
+
+  useEffect(() => {
+    document.title = `sxstats — ${title} · AMA Supercross Telemetry`;
+  }, [title]);
   const showSynthBanner =
     manifest && (manifest.provenance === "synthetic" || manifest.provenance === "mixed");
 
@@ -375,7 +383,11 @@ export function AppShell({
                 </h1>
                 <span className="sx-kicker tabular-nums">
                   {season} AMA Supercross
-                  {manifest?.provenance === "official" ? " · Official" : ""}
+                  {season === PRESEASON_SEASON
+                    ? " · Pre-Season"
+                    : manifest?.provenance === "official"
+                      ? " · Official"
+                      : ""}
                 </span>
               </div>
             </div>
@@ -445,6 +457,16 @@ export function AppShell({
           <main className="min-w-0">
             {children}
           </main>
+
+          <footer
+            className="mt-10 border-t pt-4 text-[11px] leading-relaxed"
+            style={{
+              borderColor: "var(--sx-divider-soft)",
+              color: "var(--sx-ink-3)",
+            }}
+          >
+            Unofficial, non-commercial fan project. Not affiliated with or endorsed by AMA, Feld Motor Sports, MX Sports, or any racing team or manufacturer. Rider, team, and OEM names and any locally supplied marks remain the property of their respective owners.
+          </footer>
         </div>
       </div>
 

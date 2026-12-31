@@ -1,14 +1,11 @@
 import { useMemo, useState } from "react";
 import { ArrowRight } from "lucide-react";
 
-import { canonicalCityKey } from "../../data/stadiums";
 import type { EventRow, EventTelemetryBundle, ResultRow, SessionRow } from "../../data/types";
 import { formatMs } from "../../domain/timing";
 import { OemBadge } from "../identity/OemBadge";
 import { RiderAvatar } from "../identity/RiderAvatar";
-import { formatSegShort, oemColorVar } from "../overview/overviewUtils";
-import { DaytonaTrackSvg, getDaytonaZoneName } from "./DaytonaTrackSvg";
-import { GenericSectorTrackSvg } from "./GenericSectorTrackSvg";
+import { formatSegShort, oemColorVar, shortLastName } from "../overview/overviewUtils";
 import { buildSectorBreakdowns } from "./sectorUtils";
 
 export function TrackSectorExplorer({
@@ -31,9 +28,10 @@ export function TrackSectorExplorer({
   const [activeSector, setActiveSector] = useState(1);
   const [hoveredSector, setHoveredSector] = useState<number | null>(null);
 
-  const sessTel = session && telemetry && telemetry.event_id === event?.event_id
-    ? telemetry.sessions[session.session_id]
-    : undefined;
+  const sessTel =
+    session && telemetry && telemetry.event_id === event?.event_id
+      ? telemetry.sessions[session.session_id]
+      : undefined;
 
   const segLabels = useMemo(() => sessTel?.seg_labels ?? [], [sessTel]);
   const hasSectors = Boolean(sessTel && segLabels.length > 0 && sessTel.segments.length > 0);
@@ -66,7 +64,7 @@ export function TrackSectorExplorer({
               Laps-Only Session
             </h3>
             <p className="mt-1.5 max-w-xl text-[13px]" style={{ color: "var(--sx-ink-2)" }}>
-              LiveTime sector loops are published for standard 2025+ Main Events (excluding Triple Crown motos, heats/LCQs, 2025 Tampa 450, and 2026 SLC 250). Full lap times and running order remain available below and in Race Replay.
+              LiveTime sector splits are published for standard 2025+ Main Events (excluding Triple Crown motos, heats/LCQs, 2025 Tampa 450, and 2026 SLC 250). Full lap times and running order remain available below and in Race Replay.
             </p>
           </div>
           <button
@@ -138,28 +136,23 @@ export function TrackSectorExplorer({
   const clampedActive = Math.min(Math.max(1, activeSector), breakdowns.length);
   const shownIdx = hoveredSector ?? clampedActive;
   const activeData = breakdowns[shownIdx - 1] ?? breakdowns[0];
-  const isDaytona =
-    canonicalCityKey(event?.city_state || event?.venue || event?.event_name) === "daytona" &&
-    (segLabels.length === 7 || segLabels.length === 8);
   const venueName = event?.city_state || event?.event_name.replace(/^\d{4}\s+/, "") || "Track";
-  const zoneSubtitle = isDaytona
-    ? getDaytonaZoneName(segLabels.length, activeData.segmentIndex)
-    : `${venueName} · Loop ${activeData.segmentIndex} of ${segLabels.length}`;
+  const maxSpread = Math.max(150, ...breakdowns.map((b) => b.spreadMs));
 
   return (
     <div className="grid items-start gap-5 xl:grid-cols-[1.18fr_0.92fr]">
-      {/* Interactive Track SVG Card */}
-      <section className="sx-card p-5 sm:p-6">
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+      {/* Pure Data-Driven Interactive S1–SN Selector Strip / Blocks */}
+      <section className="sx-card p-5 sm:p-6" onMouseLeave={() => setHoveredSector(null)}>
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
           <div>
             <div className="sx-kicker">
-              {isDaytona ? `Daytona Custom Layout · ${segLabels.length} Sectors` : `${venueName} · ${segLabels.length} Sectors`}
+              {venueName} · {segLabels.length} Timing Loops
             </div>
             <h3
               className="font-display mt-1 text-[20px] font-semibold tracking-[-0.02em]"
               style={{ color: "var(--sx-ink)" }}
             >
-              Click or Hover Any Sector
+              Sector Splits (S1–S{segLabels.length})
             </h3>
           </div>
           <span className="text-[11px]" style={{ color: "var(--sx-ink-3)" }}>
@@ -167,52 +160,144 @@ export function TrackSectorExplorer({
           </span>
         </div>
 
-        {isDaytona ? (
-          <DaytonaTrackSvg
-            segCount={segLabels.length === 7 ? 7 : 8}
-            activeSector={clampedActive}
-            hoveredSector={hoveredSector}
-            onHoverSector={setHoveredSector}
-            onSelectSector={setActiveSector}
-          />
-        ) : (
-          <GenericSectorTrackSvg
-            segLabels={segLabels}
-            venueName={venueName}
-            activeSector={clampedActive}
-            hoveredSector={hoveredSector}
-            onHoverSector={setHoveredSector}
-            onSelectSector={setActiveSector}
-          />
-        )}
+        {/* Interactive S1 -> S2 -> ... -> SN blocks */}
+        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+          {breakdowns.map((b, idx) => {
+            const isSelected = b.segmentIndex === clampedActive;
+            const isHot = b.segmentIndex === hoveredSector;
+            const isLit = isSelected || isHot;
+            const lead = b.topRiders[0] ?? null;
+            const spreadRatio = Math.max(0.14, Math.min(1, b.spreadMs / maxSpread));
 
-        {/* Quick accessible sector pills */}
-        <div className="mt-4 flex flex-wrap gap-1.5">
-          {breakdowns.map((b) => {
-            const isSel = b.segmentIndex === clampedActive;
-            const isLit = b.segmentIndex === shownIdx;
             return (
               <button
                 key={b.label}
                 type="button"
                 onMouseEnter={() => setHoveredSector(b.segmentIndex)}
-                onMouseLeave={() => setHoveredSector(null)}
+                onFocus={() => setHoveredSector(b.segmentIndex)}
                 onClick={() => setActiveSector(b.segmentIndex)}
-                aria-pressed={isSel}
-                className="font-mono-tab cursor-pointer rounded-full px-3 py-1.5 text-[11.5px] font-semibold transition-colors"
+                aria-pressed={isSelected}
+                aria-label={`${b.label}: ${lead ? `${lead.riderName} leads at ${formatSegShort(lead.avgMs)}` : "no data"}`}
+                className="group relative flex cursor-pointer flex-col justify-between overflow-hidden rounded-[16px] p-3.5 text-left transition-transform duration-150 hover:-translate-y-0.5"
                 style={{
-                  background: isSel
-                    ? "var(--sx-pill-active-bg)"
-                    : isLit
-                      ? "var(--sx-surface-hover)"
-                      : "var(--sx-well)",
-                  color: isSel ? "var(--sx-pill-active-ink)" : "var(--sx-ink)",
+                  background: isSelected ? "var(--sx-pill-active-bg)" : "var(--sx-well)",
+                  color: isSelected ? "var(--sx-pill-active-ink)" : "var(--sx-ink)",
+                  boxShadow: isLit ? "var(--sx-shadow-capsule)" : "none",
+                }}
+              >
+                {lead && !isSelected ? (
+                  <span
+                    aria-hidden="true"
+                    className="absolute inset-x-0 top-0 h-[2.5px]"
+                    style={{ background: oemColorVar(lead.oem), opacity: 0.9 }}
+                  />
+                ) : null}
+
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-display text-[22px] font-bold leading-none">
+                    {b.label}
+                  </span>
+                  {idx < breakdowns.length - 1 ? (
+                    <ArrowRight
+                      className="h-3.5 w-3.5 opacity-45"
+                      strokeWidth={2}
+                      aria-hidden="true"
+                    />
+                  ) : (
+                    <span className="font-mono-tab text-[9.5px] font-semibold uppercase tracking-[0.06em] opacity-60">
+                      S/F
+                    </span>
+                  )}
+                </div>
+
+                <div className="mt-3">
+                  <div
+                    className="font-mono-tab text-[15px] font-bold leading-tight"
+                    style={{
+                      color: isSelected ? "var(--sx-pill-active-ink)" : "var(--sx-ink)",
+                    }}
+                  >
+                    {lead ? formatSegShort(lead.avgMs) : "—"}
+                  </div>
+                  <div
+                    className="mt-0.5 truncate text-[11px]"
+                    style={{
+                      color: isSelected ? "var(--sx-pill-active-ink)" : "var(--sx-ink-3)",
+                      opacity: isSelected ? 0.78 : 1,
+                    }}
+                  >
+                    {lead ? `${shortLastName(lead.riderName)} · ${lead.oem}` : "No split"}
+                  </div>
+                </div>
+
+                <div className="mt-3 space-y-1">
+                  <div className="flex items-baseline justify-between text-[9.5px]">
+                    <span
+                      className="uppercase tracking-[0.06em]"
+                      style={{
+                        color: isSelected ? "var(--sx-pill-active-ink)" : "var(--sx-ink-3)",
+                        opacity: isSelected ? 0.7 : 1,
+                      }}
+                    >
+                      Spread
+                    </span>
+                    <span
+                      className="font-mono-tab font-semibold"
+                      style={{
+                        color: isSelected ? "var(--sx-pill-active-ink)" : "var(--sx-ink-2)",
+                      }}
+                    >
+                      {formatSegShort(b.spreadMs)}
+                    </span>
+                  </div>
+                  <div
+                    className="h-[3px] w-full overflow-hidden rounded-full"
+                    style={{
+                      background: isSelected
+                        ? "color-mix(in srgb, var(--sx-pill-active-ink) 22%, transparent)"
+                        : "var(--sx-divider-soft)",
+                    }}
+                  >
+                    <div
+                      className="h-full rounded-full"
+                      style={{
+                        width: `${Math.round(spreadRatio * 100)}%`,
+                        background: isSelected
+                          ? "var(--sx-pill-active-ink)"
+                          : lead
+                            ? oemColorVar(lead.oem)
+                            : "var(--sx-ink-3)",
+                        opacity: isSelected ? 0.85 : 0.9,
+                      }}
+                    />
+                  </div>
+                </div>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Compact loop sequence rail */}
+        <div
+          className="mt-4 flex flex-wrap items-center gap-1.5 px-1 text-[10.5px]"
+          style={{ color: "var(--sx-ink-3)" }}
+        >
+          <span className="font-semibold uppercase tracking-[0.07em]">Order:</span>
+          {breakdowns.map((b, idx) => (
+            <span key={`flow-${b.label}`} className="inline-flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => setActiveSector(b.segmentIndex)}
+                className="font-mono-tab cursor-pointer font-semibold"
+                style={{
+                  color: b.segmentIndex === shownIdx ? "var(--sx-ink)" : "var(--sx-ink-3)",
                 }}
               >
                 {b.label}
               </button>
-            );
-          })}
+              {idx < breakdowns.length - 1 ? <span aria-hidden="true">→</span> : null}
+            </span>
+          ))}
         </div>
       </section>
 
@@ -229,7 +314,7 @@ export function TrackSectorExplorer({
                 {activeData.label}
               </h3>
               <span className="text-[13px] font-medium" style={{ color: "var(--sx-ink-2)" }}>
-                {zoneSubtitle}
+                {venueName} · Loop {activeData.segmentIndex} of {segLabels.length}
               </span>
             </div>
           </div>

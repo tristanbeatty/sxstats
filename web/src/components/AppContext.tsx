@@ -11,6 +11,7 @@ import {
   applyEventMetaPatches,
   applyResultPatches,
 } from "../data/overrides";
+import { PRESEASON_SEASON } from "../data/preseason2027";
 import type {
   EventRow,
   LineupRow,
@@ -57,7 +58,11 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
         setManifest(m);
         setOverview(o);
         setRepoOverrides(ov);
-        if (m.seasons.length && !m.seasons.includes(season)) {
+        if (
+          m.seasons.length &&
+          season !== PRESEASON_SEASON &&
+          !m.seasons.includes(season)
+        ) {
           setSeason(m.seasons[m.seasons.length - 1]);
         }
         setLoading(false);

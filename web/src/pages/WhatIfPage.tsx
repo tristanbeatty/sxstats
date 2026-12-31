@@ -20,6 +20,8 @@ import { OemBadge } from "../components/identity/OemBadge";
 import { RiderAvatar } from "../components/identity/RiderAvatar";
 import { oemColorVar } from "../components/overview/overviewUtils";
 import { useChartTheme } from "../components/useChartTheme";
+import { PreSeasonEmptyState } from "../components/preseason/PreSeasonEmptyState";
+import { PRESEASON_SEASON } from "../data/preseason2027";
 import { getCachedSeasonResults, getCachedStandings, loadStandings } from "../data/loader";
 import type { ResultRow, StandingsRow } from "../data/types";
 import {
@@ -441,6 +443,10 @@ export function WhatIfPage() {
     ],
     [bikeByRider, division, handleInspectRider],
   );
+
+  if (season === PRESEASON_SEASON) {
+    return <PreSeasonEmptyState feature="2027 What-If Simulator" />;
+  }
 
   return (
     <div>

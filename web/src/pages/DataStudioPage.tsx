@@ -13,6 +13,8 @@ import {
 import { SegmentedTabs } from "../components/SegmentedTabs";
 import { NumberPlate } from "../components/identity/NumberPlate";
 import { OemBadge } from "../components/identity/OemBadge";
+import { PreSeasonEmptyState } from "../components/preseason/PreSeasonEmptyState";
+import { PRESEASON_SEASON } from "../data/preseason2027";
 import { buildPatchExportJson } from "../data/overrides";
 import { resolveStadium } from "../data/stadiums";
 import type { ResultRow } from "../data/types";
@@ -187,6 +189,10 @@ export function DataStudioPage() {
     ],
     [handleInspectRider],
   );
+
+  if (season === PRESEASON_SEASON) {
+    return <PreSeasonEmptyState feature="2027 Data Studio" />;
+  }
 
   return (
     <div>

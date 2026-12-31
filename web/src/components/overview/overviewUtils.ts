@@ -177,7 +177,7 @@ export function classifyFinishTier(position: number | null, status: string | nul
   return "mid";
 }
 
-export function tierColorVar(tier: FinishTier): string {
+export function tierColorVar(tier: FinishTier, position?: number | null): string {
   switch (tier) {
     case "win":
       return "var(--sx-tier-win)";
@@ -186,14 +186,86 @@ export function tierColorVar(tier: FinishTier): string {
     case "top5":
       return "var(--sx-tier-top5)";
     case "top10":
-      return "var(--sx-tier-top10)";
-    case "mid":
-      return "var(--sx-tier-mid)";
+    case "mid": {
+      if (position !== null && position !== undefined && position >= 6) {
+        const t = Math.max(0, Math.min(1, (position - 6) / 16));
+        const strongPct = Math.round((1 - t) * 100);
+        return `color-mix(in srgb, var(--sx-tier-grey-strong) ${strongPct}%, var(--sx-tier-grey-floor))`;
+      }
+      return tier === "top10" ? "var(--sx-tier-grey-strong)" : "var(--sx-tier-mid)";
+    }
     case "dnf":
       return "var(--sx-tier-dnf)";
     default:
       return "var(--sx-tier-empty)";
   }
+}
+
+export interface MainEventHighlights {
+  holeshot: ResultRow | null;
+  fastestSingle: { rider: ResultRow; lapMs: number } | null;
+  fastestAvg: { rider: ResultRow; avgMs: number; lapsCount: number } | null;
+}
+
+export function computeMainHighlights(
+  sessionResults: ResultRow[],
+  session: SessionRow | null,
+  telemetry: EventTelemetryBundle | null,
+  cleanLapsOnly: boolean,
+): MainEventHighlights {
+  const holeshot =
+    sessionResults.find(
+      (r) => r.holeshot && (r.holeshot_source === "official" || r.holeshot_source === "manual"),
+    ) ?? null;
+
+  let fastestSingle: MainEventHighlights["fastestSingle"] = null;
+  for (const r of sessionResults) {
+    if (r.best_lap_ms !== null && r.best_lap_ms > 0) {
+      if (!fastestSingle || r.best_lap_ms < fastestSingle.lapMs) {
+        fastestSingle = { rider: r, lapMs: r.best_lap_ms };
+      }
+    }
+  }
+
+  let fastestAvg: MainEventHighlights["fastestAvg"] = null;
+  const maxLaps = sessionResults.reduce((mx, r) => Math.max(mx, r.laps_completed || 0), 0);
+  const minLapsReq = maxLaps > 0 ? Math.max(3, Math.floor(maxLaps * 0.5)) : 3;
+  const sessTelem = session && telemetry && telemetry.event_id === session.event_id
+    ? telemetry.sessions[session.session_id]
+    : undefined;
+
+  if (sessTelem?.laps?.length) {
+    const byId = new Map(sessionResults.map((r) => [r.rider_id, r]));
+    const buckets = new Map<string, number[]>();
+    for (const [rid, , lapMs, isStart, isOut] of sessTelem.laps) {
+      if (lapMs === null || lapMs <= 0) continue;
+      if (cleanLapsOnly && (isStart === 1 || isOut === 1)) continue;
+      const arr = buckets.get(rid) ?? [];
+      arr.push(lapMs);
+      buckets.set(rid, arr);
+    }
+    const minCleanReq = Math.max(3, cleanLapsOnly ? minLapsReq - 2 : minLapsReq);
+    for (const [rid, vals] of buckets.entries()) {
+      const r = byId.get(rid);
+      if (!r || vals.length < minCleanReq) continue;
+      const avgMs = vals.reduce((a, b) => a + b, 0) / vals.length;
+      if (!fastestAvg || avgMs < fastestAvg.avgMs) {
+        fastestAvg = { rider: r, avgMs, lapsCount: vals.length };
+      }
+    }
+  }
+
+  if (!fastestAvg) {
+    for (const r of sessionResults) {
+      if (r.avg_lap_ms !== null && r.avg_lap_ms > 0 && r.laps_completed >= minLapsReq) {
+        if (!fastestAvg || r.avg_lap_ms < fastestAvg.avgMs) {
+          fastestAvg = { rider: r, avgMs: r.avg_lap_ms, lapsCount: r.laps_completed };
+        }
+      }
+    }
+  }
+
+  return { holeshot, fastestSingle, fastestAvg };
 }
 
 export function findPointsPayingSession(

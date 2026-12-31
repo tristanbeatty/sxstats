@@ -26,16 +26,19 @@ import {
   type RiderLedgerEntry,
 } from "../components/overview/overviewUtils";
 import { useChartTheme } from "../components/useChartTheme";
+import { PreSeasonEmptyState } from "../components/preseason/PreSeasonEmptyState";
+import { PRESEASON_SEASON } from "../data/preseason2027";
 import { getCachedSeasonResults, getCachedStandings, loadStandings } from "../data/loader";
 import type { ResultRow, StandingsRow } from "../data/types";
 import { useAppStore } from "../store/useAppStore";
 
-const TIER_LEGEND: { tier: FinishTier; label: string }[] = [
+const TIER_LEGEND: { tier: FinishTier; label: string; samplePos?: number }[] = [
   { tier: "win", label: "W" },
   { tier: "podium", label: "P2–3" },
   { tier: "top5", label: "T5" },
-  { tier: "top10", label: "T10" },
+  { tier: "top10", label: "P6+", samplePos: 6 },
   { tier: "dnf", label: "DNF" },
+  { tier: "empty", label: "DNS" },
 ];
 
 export function StandingsPage() {
@@ -300,9 +303,19 @@ export function StandingsPage() {
                     title={title}
                     aria-label={title}
                     onClick={() => handleInspectRound(dot.eventId)}
-                    className="h-[7px] w-[7px] shrink-0 cursor-pointer rounded-full transition-transform hover:scale-150"
+                    className={
+                      dot.tier === "win"
+                        ? "h-[8.5px] w-[8.5px] shrink-0 cursor-pointer rounded-full transition-transform hover:scale-145"
+                        : "h-[7px] w-[7px] shrink-0 cursor-pointer rounded-full transition-transform hover:scale-150"
+                    }
                     style={{
-                      background: tierColorVar(dot.tier),
+                      background: tierColorVar(dot.tier, dot.position),
+                      boxShadow:
+                        dot.tier === "win"
+                          ? "0 0 8px var(--sx-tier-win-glow)"
+                          : dot.tier === "empty"
+                            ? "inset 0 0 0 1.2px var(--sx-tier-empty-ring)"
+                            : undefined,
                       outline: dot.isSelected ? "1.5px solid var(--sx-tier-ring)" : "none",
                       outlineOffset: "1px",
                     }}
@@ -475,6 +488,10 @@ export function StandingsPage() {
     [rounds, division, handleInspectRider],
   );
 
+  if (season === PRESEASON_SEASON) {
+    return <PreSeasonEmptyState feature="2027 Standings" />;
+  }
+
   return (
     <div>
       <PageHeader
@@ -639,8 +656,20 @@ export function StandingsPage() {
                       style={{ color: "var(--sx-ink-3)" }}
                     >
                       <span
-                        className="h-2 w-2 rounded-full"
-                        style={{ background: tierColorVar(item.tier) }}
+                        className={
+                          item.tier === "win"
+                            ? "h-[8.5px] w-[8.5px] rounded-full"
+                            : "h-2 w-2 rounded-full"
+                        }
+                        style={{
+                          background: tierColorVar(item.tier, item.samplePos),
+                          boxShadow:
+                            item.tier === "win"
+                              ? "0 0 7px var(--sx-tier-win-glow)"
+                              : item.tier === "empty"
+                                ? "inset 0 0 0 1.2px var(--sx-tier-empty-ring)"
+                                : undefined,
+                        }}
                       />
                       {item.label}
                     </span>

@@ -142,10 +142,10 @@ export const TourMapCard = memo(function TourMapCard({
     : 1;
 
   return (
-    <div className="relative select-none" onMouseLeave={() => onHoverEvent(null)}>
+    <div className="sx-card select-none p-4 sm:p-5" onMouseLeave={() => onHoverEvent(null)}>
       <svg
         viewBox={MAP_VIEWBOX}
-        className="h-[256px] w-full overflow-visible sm:h-[278px]"
+        className="h-[340px] w-full overflow-visible sm:h-[380px] lg:h-[420px]"
         role="img"
         aria-label={`${season} AMA Supercross ${sorted.length}-round US tour map`}
       >
@@ -188,7 +188,7 @@ export const TourMapCard = memo(function TourMapCard({
           const label = isRepeat
             ? stop.events.map((e) => `R${e.round_number}`).join("·")
             : `R${primaryEvent.round_number}`;
-          const radius = isSelected || isHovered ? 13.5 : isRepeat ? 12 : 10;
+          const radius = isSelected || isHovered ? 17 : isRepeat ? 14.5 : 12.5;
 
           return (
             <g
@@ -248,11 +248,11 @@ export const TourMapCard = memo(function TourMapCard({
                 strokeWidth={isSelected ? "1.5" : "2"}
               />
 
-              {/* Compact round number label inside active/larger pin */}
+              {/* Compact round number label inside enlarged, legible pin */}
               <text
-                y="3.6"
+                y="4.2"
                 textAnchor="middle"
-                fontSize={isRepeat ? "8" : "9.5"}
+                fontSize={isSelected || isHovered ? "12.5" : isRepeat ? "10" : "11.5"}
                 fontWeight="700"
                 className="tabular-nums"
                 style={{
@@ -261,6 +261,34 @@ export const TourMapCard = memo(function TourMapCard({
               >
                 {isRepeat ? `${stop.events.length}x` : primaryEvent.round_number}
               </text>
+              {/* Crisp floating city code tag on active/hovered pin (sized for ~0.65x SVG scale) */}
+              {isSelected || isHovered ? (
+                <g transform={`translate(0, ${-radius - 18})`}>
+                  <rect
+                    x="-32"
+                    y="-15"
+                    width="64"
+                    height="24"
+                    rx="12"
+                    style={{
+                      fill: "var(--sx-tooltip-bg)",
+                    }}
+                  />
+                  <text
+                    y="1.5"
+                    textAnchor="middle"
+                    fontSize="13.5"
+                    fontWeight="700"
+                    letterSpacing="0.06em"
+                    style={{
+                      fill: "var(--sx-tooltip-ink)",
+                      fontFamily: "var(--sx-font)",
+                    }}
+                  >
+                    {stop.stadium.shortCode}
+                  </text>
+                </g>
+              ) : null}
             </g>
           );
         })}
@@ -269,10 +297,9 @@ export const TourMapCard = memo(function TourMapCard({
       {/* Bottom compact tour preview bar (adapts cleanly to Light & Dark modes) */}
       {activeEvent ? (
         <div
-          className="mt-2 flex flex-wrap items-center justify-between gap-3 rounded-[16px] px-3.5 py-2.5"
+          className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-[16px] px-3.5 py-2.5"
           style={{
-            background: "var(--sx-surface)",
-            boxShadow: "var(--sx-shadow-capsule)",
+            background: "var(--sx-well)",
           }}
         >
           <div className="flex min-w-0 items-center gap-3">

@@ -22,6 +22,8 @@ import {
   tierColorVar,
 } from "../components/overview/overviewUtils";
 import { useChartTheme } from "../components/useChartTheme";
+import { PreSeasonRosterCard } from "../components/preseason/PreSeasonRosterCard";
+import { PRESEASON_ROSTER_2027, PRESEASON_SEASON } from "../data/preseason2027";
 import {
   getCachedSeasonAnalytics,
   getCachedSeasonResults,
@@ -78,6 +80,10 @@ export function RidersPage() {
   );
 
   useEffect(() => {
+    if (season === PRESEASON_SEASON) {
+      setLoading(false);
+      return;
+    }
     let active = true;
     const cachedAn = getCachedSeasonAnalytics(season);
     const cachedSt = getCachedStandings(season);
@@ -393,6 +399,44 @@ export function RidersPage() {
     ],
     [nameById, riderA, riderB, handleInspectRound],
   );
+
+  if (season === PRESEASON_SEASON) {
+    const moves = PRESEASON_ROSTER_2027.filter((r) => r.move_type !== "stay").length;
+    const confirmed = PRESEASON_ROSTER_2027.filter((r) => r.status === "confirmed").length;
+    const tbd = PRESEASON_ROSTER_2027.length - confirmed;
+    return (
+      <div className="space-y-5">
+        <PageHeader subtitle="2027 pre-season rosters, bike numbers, and off-season moves (no race results recorded yet)" />
+        <div className="sx-card grid grid-cols-2 gap-4 px-5 py-4 sm:grid-cols-4">
+          <div>
+            <div className="sx-kicker">Tracked Riders</div>
+            <div className="font-display tabular-nums mt-1 text-[28px] font-bold leading-none" style={{ color: "var(--sx-ink)" }}>
+              {PRESEASON_ROSTER_2027.length}
+            </div>
+          </div>
+          <div>
+            <div className="sx-kicker">Moves &amp; Step-Ups</div>
+            <div className="font-display tabular-nums mt-1 text-[28px] font-bold leading-none" style={{ color: "var(--sx-accent)" }}>
+              {moves}
+            </div>
+          </div>
+          <div>
+            <div className="sx-kicker">Confirmed</div>
+            <div className="font-display tabular-nums mt-1 text-[28px] font-bold leading-none" style={{ color: "var(--sx-green)" }}>
+              {confirmed}
+            </div>
+          </div>
+          <div>
+            <div className="sx-kicker">Region / # TBD</div>
+            <div className="font-display tabular-nums mt-1 text-[28px] font-bold leading-none" style={{ color: "var(--sx-amber)" }}>
+              {tbd}
+            </div>
+          </div>
+        </div>
+        <PreSeasonRosterCard initialDivision="ALL" title="2027 Riders & Moves" />
+      </div>
+    );
+  }
 
   return (
     <div>

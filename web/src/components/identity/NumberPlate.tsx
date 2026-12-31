@@ -1,13 +1,14 @@
 import type { Division } from "../../data/types";
 import { oemColorVar } from "../overview/overviewUtils";
 
-export type PlateSize = "xs" | "sm" | "md" | "lg";
+export type PlateSize = "xs" | "sm" | "md" | "lg" | "xl";
 
 const SIZE_MAP: Record<PlateSize, { w: number; h: number; font: number }> = {
   xs: { w: 30, h: 25, font: 19 },
-  sm: { w: 42, h: 35, font: 25 },
-  md: { w: 50, h: 41, font: 29 },
-  lg: { w: 58, h: 48, font: 33 },
+  sm: { w: 42, h: 35, font: 24 },
+  md: { w: 50, h: 41, font: 28 },
+  lg: { w: 58, h: 48, font: 31 },
+  xl: { w: 78, h: 64, font: 32 },
 };
 
 /**
@@ -75,22 +76,33 @@ export function NumberPlate({
             strokeWidth: isLeader ? 0 : 1.75,
           }}
         />
-        {/* Subtle OEM accent stripe across visor edge */}
+        {/* Slim neutral backing on red plates so true OEM visor bar separates cleanly from digits */}
+        {isLeader ? (
+          <rect
+            x="15"
+            y="2.6"
+            width="34"
+            height="5.2"
+            rx="2.6"
+            style={{ fill: "var(--sx-red-plate-bar-bg)" }}
+          />
+        ) : null}
+        {/* True manufacturer color accent stripe across visor edge */}
         <rect
-          x="16"
-          y="4.5"
-          width="32"
-          height="4.2"
-          rx="2.1"
+          x="16.5"
+          y={isLeader ? "3.8" : "4.2"}
+          width="31"
+          height={isLeader ? "2.8" : "3.2"}
+          rx="1.4"
           style={{
-            fill: isLeader ? "var(--sx-red-plate-ink)" : oemColorVar(oem),
-            opacity: isLeader ? 0.42 : 0.96,
+            fill: oemColorVar(oem),
+            opacity: 1,
           }}
         />
-        {/* Bold race numeral */}
+        {/* Bold race numeral nudged lower for generous visor clearance */}
         <text
           x="32"
-          y="35.5"
+          y="38.2"
           textAnchor="middle"
           style={{
             fill: inkVar,
