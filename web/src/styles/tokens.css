@@ -596,11 +596,12 @@ html[data-theme="dark"] {
 }
 .sx-checkbox::before {
   content: "";
-  width: 8px;
-  height: 8px;
-  border-radius: 2px;
-  transform: scale(0);
-  background: var(--sx-pill-active-ink);
+  width: 9px;
+  height: 5px;
+  margin-top: -1px;
+  border-left: 2px solid var(--sx-pill-active-ink);
+  border-bottom: 2px solid var(--sx-pill-active-ink);
+  transform: rotate(-45deg) scale(0);
   transition: transform 140ms var(--sx-ease);
 }
 .sx-checkbox:checked {
@@ -608,7 +609,7 @@ html[data-theme="dark"] {
   border-color: var(--sx-pill-active-bg);
 }
 .sx-checkbox:checked::before {
-  transform: scale(1);
+  transform: rotate(-45deg) scale(1);
 }
 
 /* Custom minimal monochrome range slider matching Overview */
