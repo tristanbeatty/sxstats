@@ -259,22 +259,24 @@ export function GlobalDrawerHost() {
         <button
           type="button"
           onClick={() => {
+            const rid = top.riderId;
             closeDrawer();
-            navigate("/standings");
+            navigate(`/riders?tab=h2h&rider=${encodeURIComponent(rid)}`);
           }}
           className="sx-btn-ghost inline-flex cursor-pointer items-center gap-1.5 px-3.5 py-2 text-[12px] font-medium"
         >
-          Standings
+          Head-to-Head
         </button>
         <button
           type="button"
           onClick={() => {
+            const rid = top.riderId;
             closeDrawer();
-            navigate("/riders");
+            navigate(`/studio?tool=telemetry&rider=${encodeURIComponent(rid)}`);
           }}
           className="sx-btn-primary inline-flex cursor-pointer items-center gap-1.5 px-4 py-2 text-[12px] font-semibold"
         >
-          Open Riders Lab
+          Open Telemetry
           <ArrowUpRight className="h-3.5 w-3.5" />
         </button>
       </>
@@ -283,8 +285,13 @@ export function GlobalDrawerHost() {
         <button
           type="button"
           onClick={() => {
+            const evId = top.kind === "round" ? top.eventId : "";
             closeDrawer();
-            navigate("/telemetry");
+            navigate(
+              evId
+                ? `/studio?tool=telemetry&event=${encodeURIComponent(evId)}`
+                : "/studio?tool=telemetry",
+            );
           }}
           className="sx-btn-ghost inline-flex cursor-pointer items-center gap-1.5 px-3.5 py-2 text-[12px] font-medium"
         >
@@ -309,8 +316,8 @@ export function GlobalDrawerHost() {
             closeDrawer();
             navigate(
               evId
-                ? `/races?event=${encodeURIComponent(evId)}${targetSess ? `&session=${encodeURIComponent(targetSess.session_id)}` : ""}`
-                : "/races",
+                ? `/studio?tool=races&event=${encodeURIComponent(evId)}${targetSess ? `&session=${encodeURIComponent(targetSess.session_id)}` : ""}`
+                : "/studio?tool=races",
             );
           }}
           className="sx-btn-primary inline-flex cursor-pointer items-center gap-1.5 px-4 py-2 text-[12px] font-semibold"

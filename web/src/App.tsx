@@ -1,6 +1,6 @@
 import { Suspense, lazy, useEffect } from "react";
 import { MotionConfig } from "motion/react";
-import { HashRouter, Route, Routes } from "react-router-dom";
+import { HashRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
 
 import { AppDataProvider, useAppData } from "./components/AppContext";
 import { AppShell } from "./components/AppShell";
@@ -12,30 +12,37 @@ import { useAppStore } from "./store/useAppStore";
 const loaders = {
   "/": () => import("./pages/OverviewPage").then((m) => ({ default: m.OverviewPage })),
   "/standings": () => import("./pages/StandingsPage").then((m) => ({ default: m.StandingsPage })),
-  "/races": () => import("./pages/RaceCenterPage").then((m) => ({ default: m.RaceCenterPage })),
-  "/telemetry": () => import("./pages/TelemetryPage").then((m) => ({ default: m.TelemetryPage })),
-  "/lap-chart": () => import("./pages/LapChartPage").then((m) => ({ default: m.LapChartPage })),
+  "/schedule": () => import("./pages/SchedulePage").then((m) => ({ default: m.SchedulePage })),
   "/riders": () => import("./pages/RidersPage").then((m) => ({ default: m.RidersPage })),
   "/teams": () => import("./pages/TeamsOemsPage").then((m) => ({ default: m.TeamsOemsPage })),
-  "/what-if": () => import("./pages/WhatIfPage").then((m) => ({ default: m.WhatIfPage })),
-  "/studio": () => import("./pages/DataStudioPage").then((m) => ({ default: m.DataStudioPage })),
-  "/health": () => import("./pages/DataHealthPage").then((m) => ({ default: m.DataHealthPage })),
+  "/studio": () => import("./pages/StatStudioPage").then((m) => ({ default: m.StatStudioPage })),
+  "/admin": () => import("./pages/AdminHubPage").then((m) => ({ default: m.AdminHubPage })),
 };
 
 const OverviewPage = lazy(loaders["/"]);
 const StandingsPage = lazy(loaders["/standings"]);
-const RaceCenterPage = lazy(loaders["/races"]);
-const TelemetryPage = lazy(loaders["/telemetry"]);
-const LapChartPage = lazy(loaders["/lap-chart"]);
+const SchedulePage = lazy(loaders["/schedule"]);
 const RidersPage = lazy(loaders["/riders"]);
 const TeamsOemsPage = lazy(loaders["/teams"]);
-const WhatIfPage = lazy(loaders["/what-if"]);
-const DataStudioPage = lazy(loaders["/studio"]);
-const DataHealthPage = lazy(loaders["/health"]);
+const StatStudioPage = lazy(loaders["/studio"]);
+const AdminHubPage = lazy(loaders["/admin"]);
 
 function prefetchRoute(path: string): void {
   const fn = loaders[path as keyof typeof loaders];
   if (fn) void fn();
+}
+
+function LegacyRedirect({
+  targetBase,
+  tool,
+}: {
+  targetBase: "/studio" | "/admin";
+  tool: string;
+}) {
+  const { search } = useLocation();
+  const params = new URLSearchParams(search);
+  params.set("tool", tool);
+  return <Navigate to={`${targetBase}?${params.toString()}`} replace />;
 }
 
 function IdlePrefetcher() {
@@ -91,16 +98,37 @@ function RouterBody() {
   return (
     <Suspense fallback={<div className="min-h-[60vh]" />}>
       <Routes>
+        {/* 5 Surface pages */}
         <Route path="/" element={<OverviewPage />} />
         <Route path="/standings" element={<StandingsPage />} />
-        <Route path="/races" element={<RaceCenterPage />} />
-        <Route path="/telemetry" element={<TelemetryPage />} />
-        <Route path="/lap-chart" element={<LapChartPage />} />
+        <Route path="/schedule" element={<SchedulePage />} />
         <Route path="/riders" element={<RidersPage />} />
         <Route path="/teams" element={<TeamsOemsPage />} />
-        <Route path="/what-if" element={<WhatIfPage />} />
-        <Route path="/studio" element={<DataStudioPage />} />
-        <Route path="/health" element={<DataHealthPage />} />
+
+        {/* 2 Deep hubs */}
+        <Route path="/studio" element={<StatStudioPage />} />
+        <Route path="/admin" element={<AdminHubPage />} />
+
+        {/* Legacy hash redirects preserving query parameters */}
+        <Route path="/races" element={<LegacyRedirect targetBase="/studio" tool="races" />} />
+        <Route
+          path="/telemetry"
+          element={<LegacyRedirect targetBase="/studio" tool="telemetry" />}
+        />
+        <Route
+          path="/lap-chart"
+          element={<LegacyRedirect targetBase="/studio" tool="lap-chart" />}
+        />
+        <Route path="/what-if" element={<LegacyRedirect targetBase="/studio" tool="what-if" />} />
+        <Route
+          path="/data-studio"
+          element={<LegacyRedirect targetBase="/admin" tool="data-studio" />}
+        />
+        <Route
+          path="/data-health"
+          element={<LegacyRedirect targetBase="/admin" tool="data-health" />}
+        />
+        <Route path="/health" element={<LegacyRedirect targetBase="/admin" tool="data-health" />} />
       </Routes>
     </Suspense>
   );

@@ -207,7 +207,7 @@ export function LapChartPage() {
 
   const jumpToReplay = () => {
     navigate(
-      `/races?event=${encodeURIComponent(eventId)}&session=${encodeURIComponent(sessionId)}&tab=replay`,
+      `/studio?tool=races&event=${encodeURIComponent(eventId)}&session=${encodeURIComponent(sessionId)}&tab=replay`,
     );
   };
 

@@ -133,6 +133,19 @@ export function RaceCenterPage() {
     [effectiveEvents, season],
   );
 
+  const updateParams = useCallback(
+    (entries: Record<string, string>) => {
+      const next = new URLSearchParams();
+      const toolParam = searchParams.get("tool");
+      if (toolParam) next.set("tool", toolParam);
+      for (const [k, v] of Object.entries(entries)) {
+        if (v) next.set(k, v);
+      }
+      setSearchParams(next, { replace: true });
+    },
+    [searchParams, setSearchParams],
+  );
+
   // Sync global header Season / Division changes -> Race Center URL params immediately
   useEffect(() => {
     const seasonChanged = prevSeasonRef.current !== season;
@@ -168,15 +181,12 @@ export function RaceCenterPage() {
     const targetSessions = overview.sessions.filter((s) => s.event_id === targetEv.event_id);
     const targetSess = pickSessionForDivision(targetSessions, division);
     lastParamEventRef.current = targetEv.event_id;
-    setSearchParams(
-      {
-        event: targetEv.event_id,
-        session: targetSess?.session_id ?? "",
-        tab,
-      },
-      { replace: true },
-    );
-  }, [season, division, overview, effectiveEvents, seasonEvents, paramEvent, tab, setSearchParams]);
+    updateParams({
+      event: targetEv.event_id,
+      session: targetSess?.session_id ?? "",
+      tab,
+    });
+  }, [season, division, overview, effectiveEvents, seasonEvents, paramEvent, tab, updateParams]);
 
   useEffect(() => {
     let active = true;
@@ -233,30 +243,27 @@ export function RaceCenterPage() {
       const nextSessions = (overview?.sessions ?? []).filter((s) => s.event_id === nextEventId);
       const nextSess = pickSessionForDivision(nextSessions, division);
       lastParamEventRef.current = nextEventId;
-      setSearchParams(
-        { event: nextEventId, session: nextSess?.session_id ?? "", tab },
-        { replace: true },
-      );
+      updateParams({ event: nextEventId, session: nextSess?.session_id ?? "", tab });
     },
-    [overview, division, setSearchParams, tab],
+    [overview, division, updateParams, tab],
   );
 
   const selectSession = useCallback(
     (nextSessionId: string) => {
-      setSearchParams({ event: eventId, session: nextSessionId, tab }, { replace: true });
+      updateParams({ event: eventId, session: nextSessionId, tab });
     },
-    [eventId, setSearchParams, tab],
+    [eventId, updateParams, tab],
   );
 
   const selectTab = useCallback(
     (nextTab: RaceTab) => {
       if (eventId) {
-        setSearchParams({ event: eventId, session: sessionId, tab: nextTab }, { replace: true });
+        updateParams({ event: eventId, session: sessionId, tab: nextTab });
       } else {
-        setSearchParams({ tab: nextTab }, { replace: true });
+        updateParams({ tab: nextTab });
       }
     },
-    [eventId, sessionId, setSearchParams],
+    [eventId, sessionId, updateParams],
   );
 
   // Lazy-load per-round telemetry (replay + sectors)

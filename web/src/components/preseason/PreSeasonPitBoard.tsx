@@ -1,32 +1,42 @@
-import { Suspense, lazy, useMemo, useState } from "react";
-import { motion } from "motion/react";
+import { useMemo } from "react";
+import { Link } from "react-router-dom";
+import { ArrowRight, ArrowUpRight } from "lucide-react";
 
 import {
   PRESEASON_EVENTS_2027,
   PRESEASON_ROSTER_2027,
-  PRESEASON_SEASON,
-  preSeasonEventsAsEventRows,
+  formatMoveBadge,
 } from "../../data/preseason2027";
 import { resolveStadium } from "../../data/stadiums";
-import type { Division } from "../../data/types";
 import { Pill } from "../Primitives";
-import { formatDateEditorial, formatFormatTag } from "../overview/overviewUtils";
-import { PreSeasonRosterCard } from "./PreSeasonRosterCard";
+import { RiderAvatar } from "../identity/RiderAvatar";
+import { OemBadge } from "../identity/OemBadge";
+import { formatDateEditorial, formatFormatTag, oemColorVar } from "../overview/overviewUtils";
 
-const loadTourMap = () =>
-  import("../overview/TourMapCard").then((m) => ({ default: m.TourMapCard }));
-const LazyTourMapCard = lazy(loadTourMap);
+/**
+ * Focused 2027 Pre-Season Pit Board:
+ * - Season summary banner
+ * - Next-up & milestone schedule highlights (links to dedicated Schedule page)
+ * - Key off-season moves (links to reorganized Riders directory)
+ */
+export function PreSeasonPitBoard() {
+  const highlights = useMemo(() => {
+    const picked = PRESEASON_EVENTS_2027.filter(
+      (e) =>
+        e.round_number === 1 ||
+        e.round_number === 2 ||
+        e.badge === "New Venue" ||
+        e.badge === "Triple Crown" ||
+        e.badge === "Finale",
+    );
+    return picked.slice(0, 6);
+  }, []);
 
-const TOGGLE_SPRING = { type: "spring" as const, stiffness: 380, damping: 32, mass: 0.72 };
-
-export function PreSeasonPitBoard({ division }: { division: Division }) {
-  const [view, setView] = useState<"schedule" | "map">("schedule");
-  const [selectedEventId, setSelectedEventId] = useState<string>(
-    PRESEASON_EVENTS_2027[0].event_id,
+  const keyMoves = useMemo(
+    () => PRESEASON_ROSTER_2027.filter((r) => r.move_type !== "stay").slice(0, 8),
+    [],
   );
-  const [hoveredEventId, setHoveredEventId] = useState<string | null>(null);
 
-  const mapEvents = useMemo(() => preSeasonEventsAsEventRows(), []);
   const movesCount = useMemo(
     () => PRESEASON_ROSTER_2027.filter((r) => r.move_type !== "stay").length,
     [],
@@ -34,8 +44,8 @@ export function PreSeasonPitBoard({ division }: { division: Division }) {
 
   return (
     <div className="space-y-6">
-      {/* Compact Pre-Season Banner Strip */}
-      <div className="sx-card flex flex-wrap items-center justify-between gap-4 px-5 py-4">
+      {/* Compact Season Summary Banner */}
+      <div className="sx-card flex flex-wrap items-center justify-between gap-4 px-5 py-4 sm:px-6">
         <div className="space-y-1">
           <div className="flex flex-wrap items-center gap-2">
             <Pill tone="amber">Pre-Season · No Race Data Yet</Pill>
@@ -45,191 +55,193 @@ export function PreSeasonPitBoard({ division }: { division: Division }) {
             17-round schedule (new stops in San Antonio &amp; Baltimore) plus tracked off-season rider, team, and OEM moves. East/West regional splits remain marked TBD.
           </p>
         </div>
-        <div className="flex shrink-0 items-center gap-5 text-right">
+        <div className="flex shrink-0 items-center gap-6 text-right">
           <div>
             <div className="sx-kicker">Rounds</div>
-            <div className="font-display tabular-nums text-[24px] font-bold leading-none" style={{ color: "var(--sx-ink)" }}>
+            <div className="font-display tabular-nums text-[26px] font-bold leading-none" style={{ color: "var(--sx-ink)" }}>
               {PRESEASON_EVENTS_2027.length}
             </div>
           </div>
           <div>
             <div className="sx-kicker">Riders</div>
-            <div className="font-display tabular-nums text-[24px] font-bold leading-none" style={{ color: "var(--sx-ink)" }}>
+            <div className="font-display tabular-nums text-[26px] font-bold leading-none" style={{ color: "var(--sx-ink)" }}>
               {PRESEASON_ROSTER_2027.length}
             </div>
           </div>
           <div>
             <div className="sx-kicker">Moves</div>
-            <div className="font-display tabular-nums text-[24px] font-bold leading-none" style={{ color: "var(--sx-accent)" }}>
+            <div className="font-display tabular-nums text-[26px] font-bold leading-none" style={{ color: "var(--sx-accent)" }}>
               {movesCount}
             </div>
           </div>
         </div>
       </div>
 
-      {/* Main Split: Schedule | Tour Map left, Filterable Roster right */}
-      <div className="grid items-start gap-6 xl:grid-cols-[1.08fr_1.12fr]">
-        <div className="min-w-0 space-y-4">
-          <div className="flex items-center justify-between gap-3 px-1">
-            <span className="sx-kicker">
-              2027 Calendar · {view === "map" ? "US Tour Map" : "17 Rounds"}
-            </span>
-            <div
-              role="tablist"
-              aria-label="2027 Pre-Season calendar view"
-              className="sx-capsule inline-flex shrink-0 items-center p-1"
-            >
-              {(
-                [
-                  { id: "schedule", label: "Schedule" },
-                  { id: "map", label: "Tour Map" },
-                ] as const
-              ).map((opt) => {
-                const active = view === opt.id;
-                return (
-                  <button
-                    key={opt.id}
-                    role="tab"
-                    type="button"
-                    aria-selected={active}
-                    onMouseEnter={() => {
-                      if (opt.id === "map") void loadTourMap();
-                    }}
-                    onClick={() => setView(opt.id)}
-                    className="relative cursor-pointer rounded-full px-3 py-1 text-[11.5px] font-semibold"
-                    style={{
-                      color: active ? "var(--sx-pill-active-ink)" : "var(--sx-ink-2)",
-                    }}
-                  >
-                    {active ? (
-                      <motion.span
-                        layoutId="sx-2027-view-pill"
-                        transition={TOGGLE_SPRING}
-                        aria-hidden="true"
-                        className="absolute inset-0 rounded-full"
-                        style={{ background: "var(--sx-pill-active-bg)" }}
-                      />
-                    ) : null}
-                    <span className="relative z-10">{opt.label}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {view === "map" ? (
-            <Suspense
-              fallback={<div className="sx-skeleton h-[460px] w-full rounded-[22px]" />}
-            >
-              <LazyTourMapCard
-                season={PRESEASON_SEASON}
-                division={division}
-                events={mapEvents}
-                sessions={[]}
-                results={[]}
-                selectedEventId={selectedEventId}
-                hoveredEventId={hoveredEventId}
-                onHoverEvent={setHoveredEventId}
-                onSelectEvent={setSelectedEventId}
-                onInspectRound={setSelectedEventId}
-              />
-            </Suspense>
-          ) : null}
-
-          <section className="sx-card p-5">
-            <div className="mb-3 flex items-baseline justify-between gap-2">
+      {/* Focused 2-Column Preview */}
+      <div className="grid items-start gap-6 xl:grid-cols-[0.95fr_1.05fr]">
+        {/* Next-Up & Key Schedule Highlights */}
+        <section className="sx-card p-5 sm:p-6">
+          <div className="mb-4 flex items-start justify-between gap-3">
+            <div>
+              <div className="sx-kicker">Next-Up &amp; Milestones</div>
               <h2
-                className="font-display text-[20px] font-bold"
+                className="font-display mt-1 text-[22px] font-bold tracking-[-0.015em]"
                 style={{ color: "var(--sx-ink)" }}
               >
-                2027 Schedule
+                2027 Schedule Highlights
               </h2>
-              <span className="text-[11px]" style={{ color: "var(--sx-ink-3)" }}>
-                Regions TBD / Pre-Season
-              </span>
             </div>
-            <div className="space-y-1">
-              {PRESEASON_EVENTS_2027.map((ev) => {
-                const isSelected = ev.event_id === selectedEventId;
-                const st = resolveStadium(ev.city_state);
-                return (
-                  <button
-                    key={ev.event_id}
-                    type="button"
-                    onMouseEnter={() => setHoveredEventId(ev.event_id)}
-                    onMouseLeave={() => setHoveredEventId(null)}
-                    onClick={() => setSelectedEventId(ev.event_id)}
-                    className="flex w-full cursor-pointer items-center justify-between gap-3 rounded-[13px] px-3 py-2.5 text-left transition-colors hover:bg-[var(--sx-surface-wash)]"
-                    style={{
-                      background: isSelected ? "var(--sx-well)" : "transparent",
-                    }}
-                  >
-                    <div className="flex min-w-0 items-center gap-3">
-                      <span
-                        className="font-mono-tab flex h-7 w-9 shrink-0 items-center justify-center rounded-[9px] text-[10.5px] font-bold"
-                        style={{
-                          background: isSelected
+            <Link
+              to="/schedule"
+              className="sx-btn-ghost inline-flex shrink-0 items-center gap-1 px-3 py-1.5 text-[11.5px] font-semibold"
+              style={{ color: "var(--sx-ink-2)" }}
+            >
+              <span>Full Schedule &amp; Map</span>
+              <ArrowUpRight className="h-3.5 w-3.5" />
+            </Link>
+          </div>
+
+          <div className="space-y-1.5">
+            {highlights.map((ev) => {
+              const st = resolveStadium(ev.city_state);
+              return (
+                <Link
+                  key={ev.event_id}
+                  to="/schedule"
+                  className="flex items-center justify-between gap-3 rounded-[14px] px-3.5 py-3 transition-colors hover:bg-[var(--sx-surface-hover)]"
+                  style={{ background: "var(--sx-well)" }}
+                >
+                  <div className="flex min-w-0 items-center gap-3">
+                    <span
+                      className="font-mono-tab flex h-8 w-10 shrink-0 items-center justify-center rounded-[10px] text-[11px] font-bold"
+                      style={{
+                        background:
+                          ev.round_number === 1
                             ? "var(--sx-pill-active-bg)"
-                            : "var(--sx-well)",
-                          color: isSelected
+                            : "var(--sx-surface)",
+                        color:
+                          ev.round_number === 1
                             ? "var(--sx-pill-active-ink)"
                             : "var(--sx-ink-2)",
-                        }}
-                      >
-                        R{String(ev.round_number).padStart(2, "0")}
-                      </span>
-                      <div className="min-w-0">
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          <span
-                            className="truncate text-[13px] font-semibold"
-                            style={{ color: "var(--sx-ink)" }}
-                          >
-                            {ev.venue}
-                          </span>
-                          {ev.badge ? (
-                            <Pill
-                              tone={
-                                ev.badge === "New Venue"
-                                  ? "blue"
-                                  : ev.badge === "Triple Crown"
-                                    ? "amber"
-                                    : "neutral"
-                              }
-                            >
-                              {ev.badge}
-                            </Pill>
-                          ) : null}
-                        </div>
-                        <div
-                          className="tabular-nums mt-0.5 text-[11px]"
-                          style={{ color: "var(--sx-ink-3)" }}
+                      }}
+                    >
+                      R{String(ev.round_number).padStart(2, "0")}
+                    </span>
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span
+                          className="truncate text-[13.5px] font-semibold"
+                          style={{ color: "var(--sx-ink)" }}
                         >
-                          {ev.city_state}
-                          {st ? `, ${st.state}` : ""} · {formatDateEditorial(ev.event_date)} ·{" "}
-                          {ev.roof_type} · {formatFormatTag(ev.format_type)}
-                        </div>
+                          {ev.venue}
+                        </span>
+                        {ev.badge ? (
+                          <Pill
+                            tone={
+                              ev.badge === "New Venue"
+                                ? "blue"
+                                : ev.badge === "Triple Crown"
+                                  ? "amber"
+                                  : "neutral"
+                            }
+                          >
+                            {ev.badge}
+                          </Pill>
+                        ) : null}
+                      </div>
+                      <div
+                        className="tabular-nums mt-0.5 text-[11px]"
+                        style={{ color: "var(--sx-ink-3)" }}
+                      >
+                        {ev.city_state}
+                        {st ? `, ${st.state}` : ""} · {formatDateEditorial(ev.event_date)} ·{" "}
+                        {formatFormatTag(ev.format_type)}
                       </div>
                     </div>
-                    <span
-                      className="hidden shrink-0 text-[10.5px] sm:inline"
-                      style={{ color: "var(--sx-ink-3)" }}
-                    >
-                      TBD
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          </section>
-        </div>
+                  </div>
+                  <ArrowUpRight className="h-3.5 w-3.5 shrink-0" style={{ color: "var(--sx-ink-3)" }} />
+                </Link>
+              );
+            })}
+          </div>
+        </section>
 
-        <div className="min-w-0">
-          <PreSeasonRosterCard
-            compact
-            title="Riders, Teams & Bike Changes"
-            initialDivision="ALL"
-          />
-        </div>
+        {/* Key Off-Season Moves */}
+        <section className="sx-card p-5 sm:p-6">
+          <div className="mb-4 flex items-start justify-between gap-3">
+            <div>
+              <div className="sx-kicker">Silly Season Tracker</div>
+              <h2
+                className="font-display mt-1 text-[22px] font-bold tracking-[-0.015em]"
+                style={{ color: "var(--sx-ink)" }}
+              >
+                Key Off-Season Moves
+              </h2>
+            </div>
+            <Link
+              to="/riders"
+              className="sx-btn-ghost inline-flex shrink-0 items-center gap-1 px-3 py-1.5 text-[11.5px] font-semibold"
+              style={{ color: "var(--sx-ink-2)" }}
+            >
+              <span>Full 2027 Roster</span>
+              <ArrowUpRight className="h-3.5 w-3.5" />
+            </Link>
+          </div>
+
+          <div className="grid gap-2 sm:grid-cols-2">
+            {keyMoves.map((rider) => {
+              const moveLabel = formatMoveBadge(rider);
+              return (
+                <Link
+                  key={rider.rider_id}
+                  to="/riders"
+                  className="relative flex items-center gap-3 overflow-hidden rounded-[14px] px-3 py-2.5 transition-colors hover:bg-[var(--sx-surface-hover)]"
+                  style={{ background: "var(--sx-well)" }}
+                >
+                  <span
+                    aria-hidden="true"
+                    className="absolute inset-y-2 left-0 w-[2.5px] rounded-r-full"
+                    style={{ background: oemColorVar(rider.oem) }}
+                  />
+                  <div className="pl-1">
+                    <RiderAvatar
+                      riderId={rider.rider_id}
+                      riderName={rider.name}
+                      number={rider.number === "TBD" ? "?" : rider.number}
+                      oem={rider.oem}
+                      division={rider.division === "250SX-TBD" ? "250SX-East" : rider.division}
+                      size="sm"
+                      eager
+                    />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <span
+                        className="truncate text-[13px] font-semibold"
+                        style={{ color: "var(--sx-ink)" }}
+                      >
+                        {rider.name}
+                      </span>
+                      <OemBadge oem={rider.oem} />
+                    </div>
+                    <div className="truncate text-[11px]" style={{ color: "var(--sx-ink-3)" }}>
+                      {rider.team}
+                    </div>
+                    {moveLabel ? (
+                      <div
+                        className="mt-0.5 inline-flex items-center gap-1 text-[10.5px] font-semibold"
+                        style={{ color: "var(--sx-accent)" }}
+                      >
+                        <ArrowRight className="h-3 w-3 shrink-0" />
+                        <span className="truncate">{moveLabel}</span>
+                      </div>
+                    ) : null}
+                  </div>
+                </Link>
+              );
+            })}
+          </div>
+        </section>
       </div>
     </div>
   );
