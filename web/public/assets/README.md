@@ -31,4 +31,18 @@ Run from the repository root:
 python scripts/sync_web_assets.py
 ```
 
+## Optional Local Batch Downloader (Opt-In)
+
+If you supply your own JSON or CSV mapping of `{slug, url}` entries (grouped by `riders`/`oems`/`teams`, flat JSON array with `category`, or CSV with `category,slug,url` or `--category`), you can fetch, validate, and sync them locally:
+
+```powershell
+# Validate mapping only (no downloads)
+python scripts/fetch_web_assets.py --input path/to/assets.json --dry-run
+
+# Download, verify Content-Type + image signatures, write locally, and run sync_web_assets.py
+python scripts/fetch_web_assets.py --input path/to/assets.json
+```
+
+The script only accepts `http`/`https` URLs, validates image `Content-Type`, file size (`--max-mb`, default `5`), and file signatures (PNG/JPEG/WebP/SVG without `<script>`), skips existing files unless `--overwrite` is passed, never runs in CI, and never commits binaries automatically.
+
 The app checks `riders/manifest.json`, `oems/manifest.json`, and `teams/manifest.json` under `import.meta.env.BASE_URL` (supporting both `/` locally and `/sxstats/` on GitHub Pages) before rendering any `<img>`. Missing or unreadable files fall back automatically to code-generated Supercross number plates, OEM badges, and clean text team names.
