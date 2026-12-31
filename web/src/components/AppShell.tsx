@@ -32,7 +32,7 @@ interface NavItem {
 }
 
 const NAV_ITEMS: NavItem[] = [
-  { to: "/", label: "Overview", icon: LayoutDashboard, group: 0 },
+  { to: "/", label: "Pit Board", icon: LayoutDashboard, group: 0 },
   { to: "/standings", label: "Standings", icon: BarChart3, group: 0 },
   { to: "/races", label: "Race Center", icon: Flag, group: 0 },
   { to: "/telemetry", label: "Lap Telemetry", icon: Timer, group: 1 },
@@ -54,7 +54,7 @@ function pageTitleForPath(pathname: string): string {
   const hit = NAV_ITEMS.find((item) =>
     item.to === "/" ? pathname === "/" : pathname.startsWith(item.to),
   );
-  return hit?.label ?? "Overview";
+  return hit?.label ?? "Pit Board";
 }
 
 const PILL_SPRING = { type: "spring" as const, stiffness: 360, damping: 30, mass: 0.72 };
@@ -349,6 +349,10 @@ export function AppShell({
   }, [theme]);
 
   const title = pageTitleForPath(location.pathname);
+
+  useEffect(() => {
+    document.title = `sxstats — ${title} · AMA Supercross Telemetry`;
+  }, [title]);
   const showSynthBanner =
     manifest && (manifest.provenance === "synthetic" || manifest.provenance === "mixed");
 

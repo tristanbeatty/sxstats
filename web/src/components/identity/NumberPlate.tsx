@@ -75,16 +75,27 @@ export function NumberPlate({
             strokeWidth: isLeader ? 0 : 1.75,
           }}
         />
-        {/* Subtle OEM accent stripe across visor edge */}
+        {/* Neutral contrast backing on red plates so every true OEM bar reads cleanly (incl. Honda red & Suzuki yellow) */}
+        {isLeader ? (
+          <rect
+            x="13.5"
+            y="3"
+            width="37"
+            height="7.4"
+            rx="3.7"
+            style={{ fill: "var(--sx-red-plate-bar-bg)" }}
+          />
+        ) : null}
+        {/* True manufacturer color accent stripe across visor edge */}
         <rect
           x="16"
-          y="4.5"
+          y="4.7"
           width="32"
-          height="4.2"
-          rx="2.1"
+          height="4"
+          rx="2"
           style={{
-            fill: isLeader ? "var(--sx-red-plate-ink)" : oemColorVar(oem),
-            opacity: isLeader ? 0.42 : 0.96,
+            fill: oemColorVar(oem),
+            opacity: 1,
           }}
         />
         {/* Bold race numeral */}

@@ -1,31 +1,26 @@
-import { memo, useEffect, useMemo, useState } from "react";
+import { memo, useEffect, useState } from "react";
 import { ArrowUpRight } from "lucide-react";
 
-import type {
-  Division,
-  EventRow,
-  HoleshotConversion,
-  SessionRow,
-} from "../../data/types";
-import { useGlideIndicator } from "../useGlideIndicator";
+import type { Division, EventRow, SessionRow } from "../../data/types";
 import { RiderAvatar } from "../identity/RiderAvatar";
+import { useGlideIndicator } from "../useGlideIndicator";
 import {
   formatDateEditorial,
   formatFormatTag,
   formatGapShort,
   formatLapShort,
-  formatSegShort,
   oemColorVar,
   shortLastName,
+  type MainEventHighlights,
   type SpotlightRider,
 } from "./overviewUtils";
 
-/** Memoized bank of thin parallel vertical tick marks — avoids re-rendering 130+ spans on unrelated hover. */
+/** Memoized bank of thin parallel vertical tick marks. */
 const VerticalTickMeter = memo(function VerticalTickMeter({
   ratio,
-  ticks = 28,
+  ticks = 26,
   activeColor = "var(--sx-meter-active)",
-  height = 14,
+  height = 10,
   label,
   title,
 }: {
@@ -61,95 +56,13 @@ const VerticalTickMeter = memo(function VerticalTickMeter({
   );
 });
 
-const PrecisionTickHistogram = memo(function PrecisionTickHistogram({
-  bars,
-  captionLeft,
-  captionRight,
-  helperNote,
-}: {
-  bars: { id: string; label: string; value: number; detail: string; accent?: boolean }[];
-  captionLeft: string;
-  captionRight: string;
-  helperNote: string;
-}) {
-  const [hoveredId, setHoveredId] = useState<string | null>(null);
-  const hovered = bars.find((b) => b.id === hoveredId) ?? null;
-
-  return (
-    <div
-      className="relative rounded-[18px] p-4"
-      style={{ background: "var(--sx-well)" }}
-      onMouseLeave={() => setHoveredId(null)}
-    >
-      <div className="mb-3 flex min-h-[22px] items-center justify-between gap-2">
-        <span className="sx-kicker">{captionLeft}</span>
-        {hovered ? (
-          <span
-            className="tabular-nums rounded-full px-2.5 py-0.5 text-[11px] font-semibold"
-            style={{
-              background: "var(--sx-tooltip-bg)",
-              color: "var(--sx-tooltip-ink)",
-              boxShadow: "var(--sx-shadow-float)",
-            }}
-          >
-            {hovered.label} · {hovered.detail}
-          </span>
-        ) : (
-          <span className="tabular-nums text-[11px] font-medium" style={{ color: "var(--sx-ink-3)" }}>
-            {captionRight}
-          </span>
-        )}
-      </div>
-
-      <div className="flex h-[68px] items-end justify-between gap-1.5">
-        {bars.map((b) => {
-          const pct = Math.max(18, Math.min(100, Math.round(b.value * 100)));
-          const isHot = hoveredId === b.id;
-          return (
-            <button
-              key={b.id}
-              type="button"
-              title={`${b.label} — ${b.detail}`}
-              onMouseEnter={() => setHoveredId(b.id)}
-              onFocus={() => setHoveredId(b.id)}
-              aria-label={`${b.label}: ${b.detail}`}
-              className="flex h-full flex-1 cursor-pointer flex-col items-center justify-end gap-1.5"
-            >
-              <span
-                className="w-[4px] rounded-full"
-                style={{
-                  height: `${pct}%`,
-                  background: isHot || b.accent
-                    ? "var(--sx-meter-active)"
-                    : "var(--sx-chart-p2)",
-                  opacity: hoveredId && !isHot ? 0.42 : 1,
-                }}
-              />
-              <span
-                className="tabular-nums text-[9.5px] font-semibold uppercase tracking-[0.04em]"
-                style={{ color: isHot ? "var(--sx-ink)" : "var(--sx-ink-3)" }}
-              >
-                {b.label}
-              </span>
-            </button>
-          );
-        })}
-      </div>
-      <div className="mt-2.5 text-[10.5px]" style={{ color: "var(--sx-ink-3)" }}>
-        {helperNote}
-      </div>
-    </div>
-  );
-});
-
 export const RoundSpotlightCard = memo(function RoundSpotlightCard({
   event,
   session,
   division,
   isFallbackDivision,
   riders,
-  hasSectors,
-  holeshotStats,
+  highlights,
   cleanLapsOnly,
   hoveredRiderId,
   onHoverRider,
@@ -161,8 +74,7 @@ export const RoundSpotlightCard = memo(function RoundSpotlightCard({
   division: Division;
   isFallbackDivision: boolean;
   riders: SpotlightRider[];
-  hasSectors: boolean;
-  holeshotStats: HoleshotConversion | null;
+  highlights: MainEventHighlights;
   cleanLapsOnly: boolean;
   hoveredRiderId: string | null;
   onHoverRider: (riderId: string | null) => void;
@@ -170,7 +82,12 @@ export const RoundSpotlightCard = memo(function RoundSpotlightCard({
   onInspectRider: (riderId: string) => void;
 }) {
   const [lastFocusedIdx, setLastFocusedIdx] = useState(0);
-  const glide = useGlideIndicator({ axis: "y", stretchFactor: 0.3, maxStretchPx: 26, durationMs: 310 });
+  const glide = useGlideIndicator({
+    axis: "y",
+    stretchFactor: 0.3,
+    maxStretchPx: 26,
+    durationMs: 310,
+  });
 
   const hoveredIdx = hoveredRiderId
     ? riders.findIndex((r) => r.result.rider_id === hoveredRiderId)
@@ -183,7 +100,6 @@ export const RoundSpotlightCard = memo(function RoundSpotlightCard({
         : 0;
   const focused = riders[safeIdx];
 
-  // Single gliding pill tracks the focused/hovered Top-5 rider (works from BOTH direct & Ledger cross-hover!)
   useEffect(() => {
     if (hoveredIdx >= 0 && riders[hoveredIdx]) {
       glide.moveToId(riders[hoveredIdx].result.rider_id);
@@ -194,49 +110,16 @@ export const RoundSpotlightCard = memo(function RoundSpotlightCard({
     }
   }, [hoveredIdx, focused, riders, event?.event_id, glide]);
 
-  const histBars = useMemo(() => {
-    if (hasSectors && focused && focused.sectorMetrics.length) {
-      return focused.sectorMetrics.map((sm) => ({
-        id: sm.label,
-        label: sm.label,
-        value: sm.ratio,
-        detail: `${formatSegShort(sm.avgMs)} · #${sm.rank}`,
-        accent: sm.rank === 1,
-      }));
-    }
-    return riders.map((r) => ({
-      id: r.result.rider_id,
-      label: `#${r.result.bike_number || r.result.position}`,
-      value: r.paceRatio,
-      detail: `${shortLastName(r.result.rider_name)} · ${formatLapShort(r.result.best_lap_ms)}`,
-      accent: r.result.position === 1,
-    }));
-  }, [hasSectors, focused, riders]);
-
   if (!event) return null;
 
   const cityLabel = event.city_state || event.event_name.replace(/^\d{4}\s+/, "");
-  const hsWinner = riders.find(
-    (r) =>
-      r.result.holeshot &&
-      (r.result.holeshot_source === "official" || r.result.holeshot_source === "manual"),
-  );
-
-  const histCaptionLeft =
-    hasSectors && focused
-      ? `${shortLastName(focused.result.rider_name)} Sector Pace`
-      : "Top 5 Best-Lap Index";
-  const histCaptionRight = hasSectors
-    ? `${cleanLapsOnly ? "Clean laps" : "All laps"} · LiveTime`
-    : "No sector loop data";
-
-  const hsWinPct = holeshotStats?.win_rate_pct ?? 0;
-  const hsPodPct = holeshotStats?.podium_rate_pct ?? 0;
-  const hsTop5Pct = holeshotStats?.top5_rate_pct ?? 0;
+  const hsWinner = highlights.holeshot;
+  const fastestSingle = highlights.fastestSingle;
+  const fastestAvg = highlights.fastestAvg;
 
   return (
     <section
-      className="sx-card flex h-full flex-col justify-between p-5 sm:p-6"
+      className="sx-card flex flex-col justify-between p-5 sm:p-6"
       onMouseLeave={() => onHoverRider(null)}
     >
       <div>
@@ -245,12 +128,11 @@ export const RoundSpotlightCard = memo(function RoundSpotlightCard({
           <div className="min-w-0">
             <div className="sx-kicker tabular-nums">
               R{String(event.round_number).padStart(2, "0")} · {formatFormatTag(event.format_type)}
-              {isFallbackDivision && session ? ` · ${session.championship_division}` : ` · ${division}`}
+              {isFallbackDivision && session
+                ? ` · ${session.championship_division}`
+                : ` · ${division}`}
             </div>
-            <h2
-              className="sx-venue-title mt-1.5"
-              style={{ color: "var(--sx-ink)" }}
-            >
+            <h2 className="sx-venue-title mt-1.5" style={{ color: "var(--sx-ink)" }}>
               {cityLabel}
             </h2>
             <div
@@ -266,7 +148,7 @@ export const RoundSpotlightCard = memo(function RoundSpotlightCard({
                     color: "var(--sx-ink-2)",
                   }}
                 >
-                  HS · {shortLastName(hsWinner.result.rider_name)}
+                  HS · {shortLastName(hsWinner.rider_name)}
                 </span>
               ) : null}
             </div>
@@ -293,12 +175,7 @@ export const RoundSpotlightCard = memo(function RoundSpotlightCard({
           {riders.map((item, idx) => {
             const { result } = item;
             const isFocused = idx === safeIdx;
-            const meterLabel = hasSectors
-              ? `${result.rider_name} sector pace index`
-              : `${result.rider_name} lap pace index`;
-            const meterRatio = hasSectors && item.sectorMetrics.length
-              ? item.sectorMetrics.reduce((a, b) => a + b.ratio, 0) / item.sectorMetrics.length
-              : item.paceRatio;
+            const meterRatio = item.paceRatio;
             return (
               <button
                 key={result.rider_id}
@@ -348,7 +225,9 @@ export const RoundSpotlightCard = memo(function RoundSpotlightCard({
                         >
                           {result.rider_name}
                         </span>
-                        {result.holeshot && (result.holeshot_source === "official" || result.holeshot_source === "manual") ? (
+                        {result.holeshot &&
+                        (result.holeshot_source === "official" ||
+                          result.holeshot_source === "manual") ? (
                           <span
                             className="shrink-0 rounded-full px-1.5 py-[1px] text-[9.5px] font-bold uppercase tracking-[0.06em]"
                             style={{
@@ -379,7 +258,7 @@ export const RoundSpotlightCard = memo(function RoundSpotlightCard({
                     </div>
                   </div>
 
-                  {/* Right-aligned timing & points + purely visual hover indicator arrow */}
+                  {/* Right-aligned timing & points */}
                   <div className="flex shrink-0 items-center gap-2">
                     <div className="text-right">
                       <div
@@ -405,30 +284,22 @@ export const RoundSpotlightCard = memo(function RoundSpotlightCard({
                   </div>
                 </div>
 
-                {/* Precision segmented vertical tick bar */}
+                {/* Precision pace tick bar */}
                 <div className="mt-2.5 flex items-center justify-between gap-3 pl-[46px]">
                   <VerticalTickMeter
                     ratio={meterRatio}
                     ticks={26}
                     height={10}
                     activeColor={isFocused ? "var(--sx-meter-active)" : "var(--sx-chart-p2)"}
-                    label={meterLabel}
-                    title={
-                      hasSectors
-                        ? `${shortLastName(result.rider_name)}: avg sector pace ${Math.round(meterRatio * 100)} / 100 vs fastest in Top 5`
-                        : `${shortLastName(result.rider_name)}: best lap pace ${Math.round(meterRatio * 100)} / 100 vs fastest lap`
-                    }
+                    label={`${result.rider_name} lap pace index`}
+                    title={`${shortLastName(result.rider_name)}: best lap pace ${Math.round(meterRatio * 100)} / 100 vs fastest lap`}
                   />
                   <span
                     className="tabular-nums shrink-0 text-[10px] font-semibold uppercase tracking-[0.05em]"
                     style={{ color: "var(--sx-ink-3)" }}
-                    title={
-                      hasSectors
-                        ? "Average clean lap time; tick bar shows relative sector pace vs Top 5 leader"
-                        : "Pace index out of 100 relative to fastest lap in round"
-                    }
+                    title="Average clean lap time"
                   >
-                    {hasSectors ? `AVG ${formatLapShort(item.avgCleanLapMs)}` : `PACE ${Math.round(meterRatio * 100)}`}
+                    AVG {formatLapShort(item.avgCleanLapMs)}
                   </span>
                 </div>
               </button>
@@ -437,60 +308,120 @@ export const RoundSpotlightCard = memo(function RoundSpotlightCard({
         </div>
       </div>
 
-      {/* Bottom precision meters */}
-      <div className="mt-5 space-y-3">
-        {histBars.length > 0 ? (
-          <PrecisionTickHistogram
-            bars={histBars}
-            captionLeft={histCaptionLeft}
-            captionRight={histCaptionRight}
-            helperNote={
-              hasSectors
-                ? "Highlighted bars mark #1 avg split in Top 5. Hover a rider above to preview, or a loop (S1–S9) for exact avg time & rank."
-                : "Bar height scales best lap vs round fastest. Hover any rider bar for exact lap time."
-            }
-          />
-        ) : null}
+      {/* Main Event Highlights Strip — clicks into RoundDrawer for Heats, LCQ, Qualifying & Gate Picks */}
+      <button
+        type="button"
+        onClick={() => onInspectRound(event.event_id)}
+        className="group mt-5 block w-full cursor-pointer rounded-[18px] p-4 text-left transition-colors hover:bg-[var(--sx-surface-hover)]"
+        style={{ background: "var(--sx-well)" }}
+        aria-label="Open full round details including heats, LCQ, qualifying, and gate picks"
+      >
+        <div className="mb-3 flex items-center justify-between gap-2">
+          <span className="sx-kicker">Main Event Highlights</span>
+          <span
+            className="inline-flex items-center gap-1 text-[10.5px] font-semibold"
+            style={{ color: "var(--sx-ink-3)" }}
+          >
+            Heats, Qual &amp; Gates
+            <ArrowUpRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+          </span>
+        </div>
 
-        <div className="rounded-[18px] p-4" style={{ background: "var(--sx-well)" }}>
-          <div className="mb-3 flex items-baseline justify-between gap-2">
-            <span className="sx-kicker">Holeshot Conversion</span>
-            <span className="tabular-nums text-[11px]" style={{ color: "var(--sx-ink-3)" }}>
-              {holeshotStats?.holeshot_races ?? 0} tracked starts
-            </span>
-          </div>
-          <div className="grid grid-cols-3 gap-3">
-            {[
-              { label: "Win", pct: hsWinPct },
-              { label: "Podium", pct: hsPodPct },
-              { label: "Top 5", pct: hsTop5Pct },
-            ].map((m) => (
-              <div key={m.label}>
-                <div className="flex items-baseline justify-between gap-1">
-                  <span className="text-[10.5px] font-medium" style={{ color: "var(--sx-ink-3)" }}>
-                    {m.label}
-                  </span>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          {/* Holeshot */}
+          <div className="min-w-0">
+            <div className="text-[10px] font-semibold uppercase tracking-[0.07em]" style={{ color: "var(--sx-ink-3)" }}>
+              Holeshot
+            </div>
+            {hsWinner ? (
+              <div className="mt-1">
+                <div className="flex items-center gap-1.5">
                   <span
-                    className="font-display tabular-nums text-[15px] font-semibold tracking-[-0.02em]"
+                    aria-hidden="true"
+                    className="h-2.5 w-[2px] shrink-0 rounded-full"
+                    style={{ background: oemColorVar(hsWinner.oem) }}
+                  />
+                  <span
+                    className="truncate text-[13px] font-semibold"
                     style={{ color: "var(--sx-ink)" }}
                   >
-                    {m.pct}%
+                    {shortLastName(hsWinner.rider_name)}
                   </span>
                 </div>
-                <div className="mt-1.5">
-                  <VerticalTickMeter
-                    ratio={Math.max(0.05, m.pct / 100)}
-                    ticks={12}
-                    height={11}
-                    label={`${m.label} holeshot conversion`}
-                    title={`${m.pct}% of holeshot winners finished ${m.label === "Win" ? "P1" : m.label === "Podium" ? "Top 3" : "Top 5"}`}
-                  />
+                <div className="font-mono-tab mt-0.5 text-[11px]" style={{ color: "var(--sx-ink-3)" }}>
+                  #{hsWinner.bike_number || hsWinner.position} · P{hsWinner.position} Fin
                 </div>
               </div>
-            ))}
+            ) : (
+              <div className="mt-1 text-[12px]" style={{ color: "var(--sx-ink-3)" }}>
+                Not published
+              </div>
+            )}
+          </div>
+
+          {/* Fastest Single Lap */}
+          <div className="min-w-0">
+            <div className="text-[10px] font-semibold uppercase tracking-[0.07em]" style={{ color: "var(--sx-ink-3)" }}>
+              Fastest Lap
+            </div>
+            {fastestSingle ? (
+              <div className="mt-1">
+                <div className="flex items-center gap-1.5">
+                  <span
+                    aria-hidden="true"
+                    className="h-2.5 w-[2px] shrink-0 rounded-full"
+                    style={{ background: oemColorVar(fastestSingle.rider.oem) }}
+                  />
+                  <span
+                    className="truncate text-[13px] font-semibold"
+                    style={{ color: "var(--sx-ink)" }}
+                  >
+                    {shortLastName(fastestSingle.rider.rider_name)}
+                  </span>
+                </div>
+                <div className="font-mono-tab mt-0.5 text-[11px]" style={{ color: "var(--sx-ink-2)" }}>
+                  {formatLapShort(fastestSingle.lapMs)}
+                </div>
+              </div>
+            ) : (
+              <div className="mt-1 text-[12px]" style={{ color: "var(--sx-ink-3)" }}>
+                —
+              </div>
+            )}
+          </div>
+
+          {/* Fastest Average Lap */}
+          <div className="min-w-0">
+            <div className="text-[10px] font-semibold uppercase tracking-[0.07em]" style={{ color: "var(--sx-ink-3)" }}>
+              Fastest Avg ({cleanLapsOnly ? "Clean" : "All"})
+            </div>
+            {fastestAvg ? (
+              <div className="mt-1">
+                <div className="flex items-center gap-1.5">
+                  <span
+                    aria-hidden="true"
+                    className="h-2.5 w-[2px] shrink-0 rounded-full"
+                    style={{ background: oemColorVar(fastestAvg.rider.oem) }}
+                  />
+                  <span
+                    className="truncate text-[13px] font-semibold"
+                    style={{ color: "var(--sx-ink)" }}
+                  >
+                    {shortLastName(fastestAvg.rider.rider_name)}
+                  </span>
+                </div>
+                <div className="font-mono-tab mt-0.5 text-[11px]" style={{ color: "var(--sx-ink-2)" }}>
+                  {formatLapShort(fastestAvg.avgMs)}
+                </div>
+              </div>
+            ) : (
+              <div className="mt-1 text-[12px]" style={{ color: "var(--sx-ink-3)" }}>
+                —
+              </div>
+            )}
           </div>
         </div>
-      </div>
+      </button>
     </section>
   );
 });

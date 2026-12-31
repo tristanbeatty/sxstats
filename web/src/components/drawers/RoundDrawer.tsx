@@ -4,6 +4,7 @@ import type {
   Division,
   EventRow,
   EventTelemetryBundle,
+  LineupRow,
   ResultRow,
   SessionRow,
 } from "../../data/types";
@@ -24,6 +25,7 @@ export function RoundDrawerBody({
   division,
   sessions,
   results,
+  lineups,
   telemetry,
   cleanLapsOnly,
   onSelectRider,
@@ -32,6 +34,7 @@ export function RoundDrawerBody({
   division: Division;
   sessions: SessionRow[];
   results: ResultRow[];
+  lineups: LineupRow[];
   telemetry: EventTelemetryBundle | null;
   cleanLapsOnly: boolean;
   onSelectRider: (riderId: string) => void;
@@ -41,26 +44,93 @@ export function RoundDrawerBody({
     [event.event_id, division, sessions],
   );
 
-  const top10 = useMemo(() => {
+  const mainResults = useMemo(() => {
     if (!mainSession) return [];
     return results
       .filter((r) => r.session_id === mainSession.session_id)
-      .sort((a, b) => a.position - b.position)
-      .slice(0, 10);
+      .sort((a, b) => a.position - b.position);
   }, [mainSession, results]);
+
+  const top10 = useMemo(() => mainResults.slice(0, 10), [mainResults]);
 
   const officialHs = useMemo(
     () =>
-      top10.find(
+      mainResults.find(
         (r) => r.holeshot && (r.holeshot_source === "official" || r.holeshot_source === "manual"),
       ) ?? null,
-    [top10],
+    [mainResults],
   );
+
+  const targetClass = mainSession?.race_class ?? (division === "450SX" ? "450" : "250");
+
+  // Heat 1, Heat 2 & LCQ sessions for standard SX rounds
+  const qualRaceSessions = useMemo(() => {
+    if (event.format_type === "triple_crown") return [];
+    const wanted = new Set(["heat_1", "heat_2", "lcq"]);
+    const matching = sessions
+      .filter(
+        (s) =>
+          s.event_id === event.event_id &&
+          s.race_class === targetClass &&
+          wanted.has(s.session_type),
+      )
+      .sort((a, b) => a.session_order - b.session_order);
+    return matching
+      .map((s) => ({
+        session: s,
+        label:
+          s.session_type === "heat_1"
+            ? "Heat 1"
+            : s.session_type === "heat_2"
+              ? "Heat 2"
+              : "LCQ",
+        rows: results
+          .filter((r) => r.session_id === s.session_id)
+          .sort((a, b) => a.position - b.position)
+          .slice(0, s.session_type === "lcq" ? 4 : 5),
+      }))
+      .filter((g) => g.rows.length > 0);
+  }, [event.format_type, event.event_id, sessions, targetClass, results]);
+
+  // Combined Qualifying summary (Top 5)
+  const qualifyingTop5 = useMemo(() => {
+    const qSess = sessions.find(
+      (s) =>
+        s.event_id === event.event_id &&
+        s.race_class === targetClass &&
+        s.session_type === "combined_qualifying",
+    );
+    if (!qSess) return [];
+    return results
+      .filter((r) => r.session_id === qSess.session_id)
+      .sort((a, b) => a.position - b.position)
+      .slice(0, 5);
+  }, [event.event_id, sessions, targetClass, results]);
+
+  // Gate Pick vs Finish joined from lineups + main results
+  const gateComparison = useMemo(() => {
+    if (!mainSession) return [];
+    const mainByRid = new Map(mainResults.map((r) => [r.rider_id, r]));
+    return lineups
+      .filter((l) => l.session_id === mainSession.session_id)
+      .sort((a, b) => a.gate_pick - b.gate_pick)
+      .map((l) => {
+        const fin = mainByRid.get(l.rider_id);
+        return {
+          riderId: l.rider_id,
+          riderName: fin?.rider_name ?? l.rider_id.replace(/-/g, " "),
+          oem: fin?.oem ?? l.oem,
+          gatePick: l.gate_pick,
+          qualPos: l.qualifying_position,
+          finishPos: fin?.position ?? null,
+          gain: fin ? l.qualifying_position - fin.position : null,
+        };
+      });
+  }, [mainSession, mainResults, lineups]);
 
   // Triple Crown moto breakdown when event is a Triple Crown
   const tripleCrownMotos = useMemo(() => {
     if (event.format_type !== "triple_crown" || !mainSession) return [];
-    const targetClass = mainSession.race_class;
     const motos = sessions
       .filter(
         (s) =>
@@ -76,7 +146,7 @@ export function RoundDrawerBody({
         .sort((a, b) => a.position - b.position)
         .slice(0, 3),
     }));
-  }, [event.format_type, event.event_id, mainSession, sessions, results]);
+  }, [event.format_type, event.event_id, mainSession, sessions, targetClass, results]);
 
   // Quick sector leaders summary when real LiveTime segments exist
   const sectorSummary = useMemo(() => {
@@ -91,8 +161,7 @@ export function RoundDrawerBody({
       }
     }
 
-    const allSessionResults = results.filter((r) => r.session_id === mainSession.session_id);
-    const nameMap = new Map(allSessionResults.map((r) => [r.rider_id, r.rider_name]));
+    const nameMap = new Map(mainResults.map((r) => [r.rider_id, r.rider_name]));
     const sums = new Map<string, { sum: number; cnt: number }>();
     for (const [rawRid, lapNo, segIdx, segMs] of sessTel.segments) {
       if (segMs === null || segMs <= 0) continue;
@@ -125,7 +194,7 @@ export function RoundDrawerBody({
         avgMs: Number.isFinite(bestAvg) ? bestAvg : null,
       };
     });
-  }, [mainSession, telemetry, event.event_id, cleanLapsOnly, results]);
+  }, [mainSession, telemetry, event.event_id, cleanLapsOnly, mainResults]);
 
   return (
     <div className="space-y-6">
@@ -239,15 +308,17 @@ export function RoundDrawerBody({
                 <div className="sx-kicker mb-2">Moto {idx + 1}</div>
                 <div className="space-y-1.5">
                   {top3.map((r) => (
-                    <div key={r.rider_id} className="flex items-center justify-between gap-2 text-[11.5px]">
+                    <button
+                      key={r.rider_id}
+                      type="button"
+                      onClick={() => onSelectRider(r.rider_id)}
+                      className="flex w-full cursor-pointer items-center justify-between gap-2 text-left text-[11.5px] hover:underline"
+                    >
                       <span className="flex min-w-0 items-center gap-1.5">
                         <span className="tabular-nums font-semibold" style={{ color: "var(--sx-ink-3)" }}>
                           {r.position}
                         </span>
-                        <span
-                          className="truncate font-medium"
-                          style={{ color: "var(--sx-ink)" }}
-                        >
+                        <span className="truncate font-medium" style={{ color: "var(--sx-ink)" }}>
                           {shortLastName(r.rider_name)}
                         </span>
                       </span>
@@ -255,11 +326,179 @@ export function RoundDrawerBody({
                         className="h-2.5 w-[2px] shrink-0 rounded-full"
                         style={{ background: oemColorVar(r.oem) }}
                       />
-                    </div>
+                    </button>
                   ))}
                 </div>
               </div>
             ))}
+          </div>
+        </div>
+      ) : null}
+
+      {/* Heat 1 / Heat 2 & LCQ Results */}
+      {qualRaceSessions.length > 0 ? (
+        <div className="space-y-2.5">
+          <span className="sx-kicker block">Heat Races &amp; LCQ</span>
+          <div className="grid gap-2.5 sm:grid-cols-3">
+            {qualRaceSessions.map((group) => (
+              <div
+                key={group.session.session_id}
+                className="rounded-[16px] p-3"
+                style={{ background: "var(--sx-well)" }}
+              >
+                <div className="mb-2 flex items-baseline justify-between gap-1">
+                  <span className="sx-kicker">{group.label}</span>
+                  <span className="text-[9.5px]" style={{ color: "var(--sx-ink-3)" }}>
+                    Top {group.rows.length}
+                  </span>
+                </div>
+                <div className="space-y-1.5">
+                  {group.rows.map((r) => (
+                    <button
+                      key={r.rider_id}
+                      type="button"
+                      onClick={() => onSelectRider(r.rider_id)}
+                      className="flex w-full cursor-pointer items-center justify-between gap-2 text-left text-[11.5px] hover:underline"
+                    >
+                      <span className="flex min-w-0 items-center gap-1.5">
+                        <span className="font-mono-tab w-3 text-[10.5px] font-semibold" style={{ color: "var(--sx-ink-3)" }}>
+                          {r.position}
+                        </span>
+                        <span
+                          aria-hidden="true"
+                          className="h-2.5 w-[2px] shrink-0 rounded-full"
+                          style={{ background: oemColorVar(r.oem) }}
+                        />
+                        <span className="truncate font-medium" style={{ color: "var(--sx-ink)" }}>
+                          {shortLastName(r.rider_name)}
+                        </span>
+                      </span>
+                      <span className="font-mono-tab shrink-0 text-[10px]" style={{ color: "var(--sx-ink-3)" }}>
+                        {formatGapShort(r.gap_leader_ms, r.position)}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      ) : null}
+
+      {/* Combined Qualifying Summary */}
+      {qualifyingTop5.length > 0 ? (
+        <div className="rounded-[18px] p-4" style={{ background: "var(--sx-well)" }}>
+          <div className="mb-2.5 flex items-baseline justify-between">
+            <span className="sx-kicker">Qualifying Summary · Top 5</span>
+            <span className="text-[10.5px]" style={{ color: "var(--sx-ink-3)" }}>
+              Combined best lap
+            </span>
+          </div>
+          <div className="space-y-1.5">
+            {qualifyingTop5.map((r) => (
+              <button
+                key={r.rider_id}
+                type="button"
+                onClick={() => onSelectRider(r.rider_id)}
+                className="flex w-full cursor-pointer items-center justify-between gap-2 rounded-[10px] px-1.5 py-1 text-left text-[12px] transition-colors hover:bg-[var(--sx-surface-wash)]"
+              >
+                <span className="flex min-w-0 items-center gap-2">
+                  <span className="font-mono-tab w-4 font-semibold" style={{ color: "var(--sx-ink-3)" }}>
+                    {r.position}
+                  </span>
+                  <span
+                    aria-hidden="true"
+                    className="h-2.5 w-[2px] shrink-0 rounded-full"
+                    style={{ background: oemColorVar(r.oem) }}
+                  />
+                  <span className="truncate font-semibold" style={{ color: "var(--sx-ink)" }}>
+                    {r.rider_name}
+                  </span>
+                </span>
+                <span className="font-mono-tab shrink-0 text-[11.5px]" style={{ color: "var(--sx-ink-2)" }}>
+                  {formatLapShort(r.best_lap_ms)}
+                </span>
+              </button>
+            ))}
+          </div>
+        </div>
+      ) : null}
+
+      {/* Gate Pick vs Finish */}
+      {gateComparison.length > 0 ? (
+        <div className="rounded-[18px] p-4" style={{ background: "var(--sx-well)" }}>
+          <div className="mb-2.5 flex items-baseline justify-between">
+            <span className="sx-kicker">Gate Pick vs. Finish</span>
+            <span className="text-[10.5px]" style={{ color: "var(--sx-ink-3)" }}>
+              {gateComparison.length} starters
+            </span>
+          </div>
+          <div className="max-h-[220px] overflow-y-auto pr-1">
+            <table className="w-full text-left text-[11.5px]">
+              <thead
+                className="sticky top-0 text-[9.5px] font-semibold uppercase tracking-[0.07em]"
+                style={{
+                  background: "var(--sx-well)",
+                  color: "var(--sx-ink-3)",
+                }}
+              >
+                <tr>
+                  <th className="py-1.5 pr-2">Gate</th>
+                  <th className="py-1.5 pr-2">Rider</th>
+                  <th className="py-1.5 pr-2 text-right">Qual</th>
+                  <th className="py-1.5 pr-2 text-right">Fin</th>
+                  <th className="py-1.5 text-right">Gain</th>
+                </tr>
+              </thead>
+              <tbody>
+                {gateComparison.map((row) => (
+                  <tr
+                    key={row.riderId}
+                    style={{ borderTop: "1px solid var(--sx-divider-soft)" }}
+                  >
+                    <td className="font-mono-tab py-1.5 pr-2 font-semibold" style={{ color: "var(--sx-ink-2)" }}>
+                      {row.gatePick}
+                    </td>
+                    <td className="py-1.5 pr-2">
+                      <button
+                        type="button"
+                        onClick={() => onSelectRider(row.riderId)}
+                        className="inline-flex cursor-pointer items-center gap-1.5 font-semibold hover:underline"
+                        style={{ color: "var(--sx-ink)" }}
+                      >
+                        <span
+                          aria-hidden="true"
+                          className="h-2.5 w-[2px] shrink-0 rounded-full"
+                          style={{ background: oemColorVar(row.oem) }}
+                        />
+                        <span className="max-w-[140px] truncate">{row.riderName}</span>
+                      </button>
+                    </td>
+                    <td className="font-mono-tab py-1.5 pr-2 text-right" style={{ color: "var(--sx-ink-3)" }}>
+                      Q{row.qualPos}
+                    </td>
+                    <td className="font-mono-tab py-1.5 pr-2 text-right font-semibold" style={{ color: "var(--sx-ink)" }}>
+                      {row.finishPos !== null ? `P${row.finishPos}` : "—"}
+                    </td>
+                    <td
+                      className="font-mono-tab py-1.5 text-right font-semibold"
+                      style={{
+                        color:
+                          row.gain === null
+                            ? "var(--sx-ink-3)"
+                            : row.gain > 0
+                              ? "var(--sx-green)"
+                              : row.gain < 0
+                                ? "var(--sx-red)"
+                                : "var(--sx-ink-3)",
+                      }}
+                    >
+                      {row.gain === null ? "—" : row.gain > 0 ? `+${row.gain}` : String(row.gain)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         </div>
       ) : null}

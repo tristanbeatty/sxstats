@@ -9,7 +9,7 @@ import {
   loadEventTelemetry,
   loadStandings,
 } from "../../data/loader";
-import type { EventTelemetryBundle, ResultRow, StandingsRow } from "../../data/types";
+import type { EventTelemetryBundle, LineupRow, ResultRow, StandingsRow } from "../../data/types";
 import { useAppStore } from "../../store/useAppStore";
 import { useAppData } from "../AppContext";
 import { RiderAvatar } from "../identity/RiderAvatar";
@@ -33,6 +33,7 @@ export function GlobalDrawerHost() {
 
   const [standings, setStandings] = useState<StandingsRow[]>(() => getCachedStandings(season) ?? []);
   const [results, setResults] = useState<ResultRow[]>(() => getCachedSeasonResults(season)?.results ?? []);
+  const [lineups, setLineups] = useState<LineupRow[]>(() => getCachedSeasonResults(season)?.lineups ?? []);
   const [telemetry, setTelemetry] = useState<EventTelemetryBundle | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -49,6 +50,7 @@ export function GlobalDrawerHost() {
         if (!active) return;
         setStandings(st);
         setResults(rb.results);
+        setLineups(rb.lineups);
         setLoading(false);
       })
       .catch(() => active && setLoading(false));
@@ -249,6 +251,7 @@ export function GlobalDrawerHost() {
           division={division}
           sessions={seasonSessions}
           results={results}
+          lineups={lineups}
           telemetry={telemetry}
           cleanLapsOnly={cleanLapsOnly}
           onSelectRider={(riderId) => pushDrawer({ kind: "rider", riderId })}

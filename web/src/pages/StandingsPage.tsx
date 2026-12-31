@@ -30,12 +30,13 @@ import { getCachedSeasonResults, getCachedStandings, loadStandings } from "../da
 import type { ResultRow, StandingsRow } from "../data/types";
 import { useAppStore } from "../store/useAppStore";
 
-const TIER_LEGEND: { tier: FinishTier; label: string }[] = [
+const TIER_LEGEND: { tier: FinishTier; label: string; samplePos?: number }[] = [
   { tier: "win", label: "W" },
   { tier: "podium", label: "P2–3" },
   { tier: "top5", label: "T5" },
-  { tier: "top10", label: "T10" },
+  { tier: "top10", label: "P6+", samplePos: 6 },
   { tier: "dnf", label: "DNF" },
+  { tier: "empty", label: "DNS" },
 ];
 
 export function StandingsPage() {
@@ -302,7 +303,9 @@ export function StandingsPage() {
                     onClick={() => handleInspectRound(dot.eventId)}
                     className="h-[7px] w-[7px] shrink-0 cursor-pointer rounded-full transition-transform hover:scale-150"
                     style={{
-                      background: tierColorVar(dot.tier),
+                      background: tierColorVar(dot.tier, dot.position),
+                      boxShadow:
+                        dot.tier === "empty" ? "inset 0 0 0 1px var(--sx-divider-soft)" : undefined,
                       outline: dot.isSelected ? "1.5px solid var(--sx-tier-ring)" : "none",
                       outlineOffset: "1px",
                     }}
@@ -640,7 +643,11 @@ export function StandingsPage() {
                     >
                       <span
                         className="h-2 w-2 rounded-full"
-                        style={{ background: tierColorVar(item.tier) }}
+                        style={{
+                          background: tierColorVar(item.tier, item.samplePos),
+                          boxShadow:
+                            item.tier === "empty" ? "inset 0 0 0 1px var(--sx-divider-soft)" : undefined,
+                        }}
                       />
                       {item.label}
                     </span>
