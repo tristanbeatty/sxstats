@@ -215,6 +215,7 @@ export const RoundSpotlightCard = memo(function RoundSpotlightCard({
                       oem={result.oem}
                       division={session?.championship_division ?? division}
                       size="sm"
+                      eager
                     />
 
                     <div className="min-w-0">

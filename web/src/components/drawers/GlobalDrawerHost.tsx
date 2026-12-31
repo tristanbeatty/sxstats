@@ -3,6 +3,12 @@ import { useNavigate } from "react-router-dom";
 import { ArrowUpRight } from "lucide-react";
 
 import {
+  areAssetManifestsLoaded,
+  ensureAssetManifestsLoaded,
+  resolveRiderPortraitUrl,
+  subscribeAssetManifests,
+} from "../../data/assets";
+import {
   getCachedEventTelemetry,
   getCachedSeasonResults,
   getCachedStandings,
@@ -12,7 +18,8 @@ import {
 import type { EventTelemetryBundle, LineupRow, ResultRow, StandingsRow } from "../../data/types";
 import { useAppStore } from "../../store/useAppStore";
 import { useAppData } from "../AppContext";
-import { RiderAvatar } from "../identity/RiderAvatar";
+import { NumberPlate } from "../identity/NumberPlate";
+import { oemColorVar, splitRiderName } from "../overview/overviewUtils";
 import { RiderDrawerBody } from "./RiderDrawer";
 import { RoundDrawerBody } from "./RoundDrawer";
 import { SlideOverDrawer } from "./SlideOverDrawer";
@@ -36,6 +43,15 @@ export function GlobalDrawerHost() {
   const [lineups, setLineups] = useState<LineupRow[]>(() => getCachedSeasonResults(season)?.lineups ?? []);
   const [telemetry, setTelemetry] = useState<EventTelemetryBundle | null>(null);
   const [loading, setLoading] = useState(false);
+  const [, bumpAssets] = useState(0);
+  const [brokenPortraitUrl, setBrokenPortraitUrl] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!areAssetManifestsLoaded()) {
+      void ensureAssetManifestsLoaded();
+    }
+    return subscribeAssetManifests(() => bumpAssets((n) => n + 1));
+  }, []);
 
   // Load season data when any drawer opens (instant when cached in RAM)
   useEffect(() => {
@@ -92,33 +108,127 @@ export function GlobalDrawerHost() {
   // Resolve active drawer metadata for header
   const header = useMemo(() => {
     if (!top) {
-      return { kicker: "", title: "", subtitle: "", badge: null as React.ReactNode };
+      return { kicker: "", title: "", subtitle: "", badge: null as React.ReactNode, banner: null as React.ReactNode };
     }
     if (top.kind === "rider") {
       const rMeta = overview?.riders.find((r) => r.rider_id === top.riderId);
       const stSub = standings
         .filter((s) => s.rider_id === top.riderId && s.championship_division === division)
         .sort((a, b) => b.round_number - a.round_number);
-      const latestSt = stSub[0] ?? null;
+      const fallbackSt = stSub.length
+        ? stSub
+        : standings
+            .filter((s) => s.rider_id === top.riderId)
+            .sort((a, b) => b.round_number - a.round_number);
+      const latestSt = fallbackSt[0] ?? null;
       const latestRes = results
         .filter((r) => r.rider_id === top.riderId && r.bike_number)
         .sort((a, b) => b.event_id.localeCompare(a.event_id))[0];
       const isLeader = latestSt?.rank === 1;
+      const divLabel = latestSt?.championship_division ?? division;
       const num = latestRes?.bike_number || rMeta?.current_number || (latestSt ? String(latestSt.rank) : "—");
+      const name = latestSt?.rider_name ?? rMeta?.canonical_name ?? top.riderId;
+      const oem = latestSt?.oem ?? latestRes?.oem ?? rMeta?.default_oem;
+      const oemColor = oemColorVar(oem);
+      const portraitUrl = resolveRiderPortraitUrl(top.riderId);
+      const showPortrait = Boolean(portraitUrl) && portraitUrl !== brokenPortraitUrl;
+      const { firstName, lastName } = splitRiderName(name);
+      const kickerText = isLeader ? `${season} ${divLabel} Leader` : `${season} Rider Profile`;
+      const subtitleText = latestSt
+        ? `P${latestSt.rank} in ${divLabel} · ${latestSt.cumulative_points} pts`
+        : `${season} AMA Supercross`;
+
       return {
-        kicker: isLeader ? `${season} ${division} Leader` : `${season} Rider Profile`,
-        title: latestSt?.rider_name ?? rMeta?.canonical_name ?? top.riderId,
-        subtitle: latestSt ? `P${latestSt.rank} in ${division} · ${latestSt.cumulative_points} pts` : `${season} AMA Supercross`,
-        badge: (
-          <RiderAvatar
-            riderId={top.riderId}
-            riderName={latestSt?.rider_name ?? rMeta?.canonical_name ?? top.riderId}
-            number={num}
-            oem={latestSt?.oem ?? latestRes?.oem ?? rMeta?.default_oem}
-            division={division}
-            isLeader={isLeader}
-            size="lg"
-          />
+        kicker: kickerText,
+        title: name,
+        subtitle: subtitleText,
+        badge: null,
+        banner: (
+          <div className="relative min-h-[144px] w-full overflow-hidden">
+            {/* Top accent hairline */}
+            <span
+              aria-hidden="true"
+              className="absolute inset-x-0 top-0 z-20 h-[3px]"
+              style={{ background: isLeader ? "var(--sx-red-plate-bg)" : oemColor }}
+            />
+            {/* OEM-tinted gradient backdrop */}
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 z-0"
+              style={{
+                background: `linear-gradient(135deg, color-mix(in srgb, ${oemColor} var(--sx-banner-glow-mix), transparent) 0%, var(--sx-surface) 74%)`,
+              }}
+            />
+            {/* Ghosted race number watermark */}
+            <span
+              aria-hidden="true"
+              className="sx-watermark-num pointer-events-none absolute -bottom-3 left-2 z-0 text-[118px]"
+              style={{ color: "var(--sx-ink)" }}
+            >
+              {num}
+            </span>
+
+            <div className="relative z-10 flex min-h-[144px] items-stretch gap-3">
+              {showPortrait && portraitUrl ? (
+                <div className="flex w-[134px] shrink-0 items-end justify-center self-end pl-3 pt-3">
+                  <img
+                    src={portraitUrl}
+                    alt={name}
+                    onError={() => setBrokenPortraitUrl(portraitUrl)}
+                    loading="eager"
+                    decoding="async"
+                    className="sx-cutout-mask-hero block h-[132px] w-full select-none object-contain object-bottom"
+                  />
+                </div>
+              ) : (
+                <div className="flex w-[108px] shrink-0 items-center justify-center pl-5">
+                  <NumberPlate
+                    number={num}
+                    oem={oem}
+                    division={divLabel}
+                    isLeader={isLeader}
+                    size="xl"
+                    title={`${name} · #${num}`}
+                  />
+                </div>
+              )}
+
+              <div className="flex min-w-0 flex-1 flex-col justify-end pb-4 pr-16 pt-6">
+                <div className="flex flex-wrap items-center gap-2">
+                  {showPortrait ? (
+                    <NumberPlate
+                      number={num}
+                      oem={oem}
+                      division={divLabel}
+                      isLeader={isLeader}
+                      size="xs"
+                    />
+                  ) : null}
+                  <span className="sx-kicker">{kickerText}</span>
+                </div>
+                {firstName ? (
+                  <div
+                    className="mt-2 truncate text-[11.5px] font-semibold uppercase leading-none tracking-[0.16em]"
+                    style={{ color: "var(--sx-ink-2)" }}
+                  >
+                    {firstName}
+                  </div>
+                ) : null}
+                <h2
+                  className="font-display mt-0.5 truncate text-[34px] font-extrabold uppercase leading-[0.9] tracking-[-0.02em]"
+                  style={{ color: "var(--sx-ink)" }}
+                >
+                  {lastName}
+                </h2>
+                <p
+                  className="font-mono-tab mt-1.5 truncate text-[11.5px] font-medium"
+                  style={{ color: "var(--sx-ink-3)" }}
+                >
+                  {subtitleText}
+                </p>
+              </div>
+            </div>
+          </div>
         ),
       };
     }
@@ -129,10 +239,11 @@ export function GlobalDrawerHost() {
         title: ev?.city_state || ev?.event_name.replace(/^\d{4}\s+/, "") || top.eventId,
         subtitle: ev?.venue && ev.venue !== ev.city_state ? ev.venue : `${division} Race Snapshot`,
         badge: null,
+        banner: null,
       };
     }
-    return { kicker: "Sector", title: "Sector Detail", subtitle: "", badge: null };
-  }, [top, overview, standings, results, seasonEvents, season, division]);
+    return { kicker: "Sector", title: "Sector Detail", subtitle: "", badge: null, banner: null };
+  }, [top, overview, standings, results, seasonEvents, season, division, brokenPortraitUrl]);
 
   const hasOfficialHoleshots = useMemo(
     () =>
@@ -222,6 +333,7 @@ export function GlobalDrawerHost() {
       title={header.title}
       subtitle={header.subtitle}
       headerExtra={header.badge}
+      bannerHeader={header.banner}
       onBack={popDrawer}
       onClose={closeDrawer}
       footer={footer}

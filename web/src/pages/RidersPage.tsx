@@ -506,6 +506,7 @@ export function RidersPage() {
                       division={latestStandByRider.get(rowA.rider_id)?.championship_division ?? division}
                       isLeader={leaderIds.has(rowA.rider_id)}
                       size="lg"
+                      eager
                     />
                     <div className="min-w-0">
                       <div className="sx-kicker">Corner A</div>
@@ -562,6 +563,7 @@ export function RidersPage() {
                       division={latestStandByRider.get(rowB.rider_id)?.championship_division ?? division}
                       isLeader={leaderIds.has(rowB.rider_id)}
                       size="lg"
+                      eager
                     />
                   </button>
                 </div>
@@ -664,6 +666,7 @@ export function RidersPage() {
                       division={profileStand?.championship_division ?? division}
                       isLeader={leaderIds.has(profileRow.rider_id)}
                       size="lg"
+                      eager
                     />
                     <div>
                       <div className="sx-kicker">

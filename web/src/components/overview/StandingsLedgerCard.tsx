@@ -61,7 +61,7 @@ const LedgerRow = memo(function LedgerRow({
           onInspectRider(row.rider_id);
         }
       }}
-      className="relative z-10 grid cursor-pointer grid-cols-[20px_42px_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 rounded-[14px] px-2 py-2.5 sm:grid-cols-[20px_44px_minmax(135px,1fr)_auto_68px]"
+      className="relative z-10 grid cursor-pointer grid-cols-[20px_44px_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 rounded-[14px] px-2 py-2.5 sm:grid-cols-[20px_44px_minmax(135px,1fr)_auto_68px]"
       style={{
         opacity: isDimmed ? 0.72 : 1,
         transition: "opacity 220ms ease",
@@ -75,7 +75,7 @@ const LedgerRow = memo(function LedgerRow({
         {row.rank}
       </span>
 
-      {/* Authentic SX front number plate (or local drop-in portrait when present) */}
+      {/* Unboxed cutout portrait with overlaid shoulder number (or NumberPlate fallback) */}
       <RiderAvatar
         riderId={row.rider_id}
         riderName={row.rider_name}
@@ -84,6 +84,7 @@ const LedgerRow = memo(function LedgerRow({
         division={division}
         isLeader={isLeader}
         size="sm"
+        eager={row.rank <= 8}
       />
 
       {/* Rider identity */}
