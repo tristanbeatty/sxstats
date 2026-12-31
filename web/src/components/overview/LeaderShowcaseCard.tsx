@@ -10,6 +10,7 @@ import {
 import type { Division, StandingsRow } from "../../data/types";
 import { NumberPlate } from "../identity/NumberPlate";
 import { OemBadge } from "../identity/OemBadge";
+import { TeamBadge } from "../identity/TeamBadge";
 import { shortLastName } from "./overviewUtils";
 
 /**
@@ -32,6 +33,7 @@ export const LeaderShowcaseCard = memo(function LeaderShowcaseCard({
   onInspectRider: (riderId: string) => void;
 }) {
   const [, bump] = useState(0);
+  const [brokenUrl, setBrokenUrl] = useState<string | null>(null);
 
   useEffect(() => {
     if (!areAssetManifestsLoaded()) {
@@ -43,6 +45,7 @@ export const LeaderShowcaseCard = memo(function LeaderShowcaseCard({
   if (!leader) return null;
 
   const portraitUrl = resolveRiderPortraitUrl(leader.rider_id);
+  const showPortrait = Boolean(portraitUrl) && portraitUrl !== brokenUrl;
   const gapPts = runnerUp ? leader.cumulative_points - runnerUp.cumulative_points : 0;
 
   return (
@@ -75,7 +78,7 @@ export const LeaderShowcaseCard = memo(function LeaderShowcaseCard({
                 size="xl"
                 title={`${leader.rider_name} · #${bikeNumber} · Red Plate Leader`}
               />
-              {portraitUrl ? (
+              {showPortrait && portraitUrl ? (
                 <span
                   className="inline-flex h-[64px] w-[64px] shrink-0 overflow-hidden rounded-[16px]"
                   style={{
@@ -86,6 +89,7 @@ export const LeaderShowcaseCard = memo(function LeaderShowcaseCard({
                   <img
                     src={portraitUrl}
                     alt={leader.rider_name}
+                    onError={() => setBrokenUrl(portraitUrl)}
                     className="h-full w-full object-cover object-top"
                     loading="lazy"
                   />
@@ -110,8 +114,8 @@ export const LeaderShowcaseCard = memo(function LeaderShowcaseCard({
               <div className="mt-1.5 flex flex-wrap items-center gap-2 text-[12px]">
                 <OemBadge oem={leader.oem} showName />
                 {leader.team ? (
-                  <span className="truncate" style={{ color: "var(--sx-ink-3)" }}>
-                    {leader.team}
+                  <span style={{ color: "var(--sx-ink-3)" }}>
+                    <TeamBadge team={leader.team} className="max-w-[260px]" />
                   </span>
                 ) : null}
               </div>

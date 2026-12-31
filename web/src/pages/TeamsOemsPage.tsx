@@ -15,6 +15,7 @@ import {
 import { SegmentedTabs } from "../components/SegmentedTabs";
 import { NumberPlate } from "../components/identity/NumberPlate";
 import { OemBadge } from "../components/identity/OemBadge";
+import { TeamBadge } from "../components/identity/TeamBadge";
 import { TickMeter } from "../components/identity/TickMeter";
 import { oemColorVar, shortLastName } from "../components/overview/overviewUtils";
 import { useChartTheme } from "../components/useChartTheme";
@@ -289,7 +290,11 @@ export function TeamsOemsPage() {
 
   const teamCols = useMemo<ColumnDef<TeamSummaryRow, unknown>[]>(
     () => [
-      { header: "Team", accessorKey: "team", cell: (c) => <span className="font-semibold">{String(c.getValue())}</span> },
+      {
+        header: "Team",
+        accessorKey: "team",
+        cell: (c) => <TeamBadge team={String(c.getValue())} className="max-w-[220px] font-semibold" />,
+      },
       { header: "OEM", accessorKey: "oem", cell: (c) => <OemBadge oem={String(c.getValue())} /> },
       { header: "Entries", accessorKey: "entries", cell: (c) => <span className="font-mono-tab">{String(c.getValue())}</span> },
       { header: "W", accessorKey: "wins", cell: (c) => <span className="font-mono-tab font-semibold">{String(c.getValue())}</span> },

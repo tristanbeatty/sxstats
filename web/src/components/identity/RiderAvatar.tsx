@@ -39,6 +39,7 @@ export function RiderAvatar({
   size?: PlateSize;
 }) {
   const [, bump] = useState(0);
+  const [brokenUrl, setBrokenUrl] = useState<string | null>(null);
 
   useEffect(() => {
     if (!areAssetManifestsLoaded()) {
@@ -48,7 +49,7 @@ export function RiderAvatar({
   }, []);
 
   const portraitUrl = resolveRiderPortraitUrl(riderId);
-  if (!portraitUrl) {
+  if (!portraitUrl || portraitUrl === brokenUrl) {
     return (
       <NumberPlate
         number={number}
@@ -78,6 +79,7 @@ export function RiderAvatar({
       <img
         src={portraitUrl}
         alt={riderName}
+        onError={() => setBrokenUrl(portraitUrl)}
         className="h-full w-full object-cover object-top"
         loading="lazy"
       />

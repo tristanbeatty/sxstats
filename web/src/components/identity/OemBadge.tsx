@@ -34,6 +34,7 @@ export function OemBadge({
   showName?: boolean;
 }) {
   const [, bump] = useState(0);
+  const [brokenUrl, setBrokenUrl] = useState<string | null>(null);
 
   useEffect(() => {
     if (!areAssetManifestsLoaded()) {
@@ -45,6 +46,7 @@ export function OemBadge({
   const label = oem || "Other";
   const key = label.trim().toLowerCase().replace(/[^a-z0-9]+/g, "");
   const logoUrl = resolveOemLogoUrl(label);
+  const showLogo = Boolean(logoUrl) && logoUrl !== brokenUrl;
   const code = OEM_CODES[key] ?? label.slice(0, 3).toUpperCase();
 
   return (
@@ -56,10 +58,11 @@ export function OemBadge({
       }}
       title={label}
     >
-      {logoUrl ? (
+      {showLogo && logoUrl ? (
         <img
           src={logoUrl}
           alt={label}
+          onError={() => setBrokenUrl(logoUrl)}
           className="h-3.5 w-3.5 object-contain"
           loading="lazy"
         />

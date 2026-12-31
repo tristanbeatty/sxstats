@@ -457,6 +457,16 @@ export function AppShell({
           <main className="min-w-0">
             {children}
           </main>
+
+          <footer
+            className="mt-10 border-t pt-4 text-[11px] leading-relaxed"
+            style={{
+              borderColor: "var(--sx-divider-soft)",
+              color: "var(--sx-ink-3)",
+            }}
+          >
+            Unofficial, non-commercial fan project. Not affiliated with or endorsed by AMA, Feld Motor Sports, MX Sports, or any racing team or manufacturer. Rider, team, and OEM names and any locally supplied marks remain the property of their respective owners.
+          </footer>
         </div>
       </div>
 
