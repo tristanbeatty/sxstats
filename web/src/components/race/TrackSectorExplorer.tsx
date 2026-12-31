@@ -153,13 +153,15 @@ export function TrackSectorExplorer({
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <div>
             <div className="sx-kicker">
-              {isDaytona ? `Daytona Custom Layout · ${segLabels.length} Sectors` : `${venueName} · ${segLabels.length} Sectors`}
+              {isDaytona
+                ? `Daytona Stylized Layout · ${segLabels.length} Sectors (Not GPS)`
+                : `${venueName} · ${segLabels.length} Timing Loops (Linear Timeline)`}
             </div>
             <h3
               className="font-display mt-1 text-[20px] font-semibold tracking-[-0.02em]"
               style={{ color: "var(--sx-ink)" }}
             >
-              Click or Hover Any Sector
+              {isDaytona ? "Click or Hover Any Sector" : "Interactive Sector Timeline"}
             </h3>
           </div>
           <span className="text-[11px]" style={{ color: "var(--sx-ink-3)" }}>
@@ -168,16 +170,46 @@ export function TrackSectorExplorer({
         </div>
 
         {isDaytona ? (
-          <DaytonaTrackSvg
-            segCount={segLabels.length === 7 ? 7 : 8}
-            activeSector={clampedActive}
-            hoveredSector={hoveredSector}
-            onHoverSector={setHoveredSector}
-            onSelectSector={setActiveSector}
-          />
+          <>
+            <DaytonaTrackSvg
+              segCount={segLabels.length === 7 ? 7 : 8}
+              activeSector={clampedActive}
+              hoveredSector={hoveredSector}
+              onHoverSector={setHoveredSector}
+              onSelectSector={setActiveSector}
+            />
+            {/* Quick accessible sector pills for Daytona SVG */}
+            <div className="mt-4 flex flex-wrap gap-1.5">
+              {breakdowns.map((b) => {
+                const isSel = b.segmentIndex === clampedActive;
+                const isLit = b.segmentIndex === shownIdx;
+                return (
+                  <button
+                    key={b.label}
+                    type="button"
+                    onMouseEnter={() => setHoveredSector(b.segmentIndex)}
+                    onMouseLeave={() => setHoveredSector(null)}
+                    onClick={() => setActiveSector(b.segmentIndex)}
+                    aria-pressed={isSel}
+                    className="font-mono-tab cursor-pointer rounded-full px-3 py-1.5 text-[11.5px] font-semibold transition-colors"
+                    style={{
+                      background: isSel
+                        ? "var(--sx-pill-active-bg)"
+                        : isLit
+                          ? "var(--sx-surface-hover)"
+                          : "var(--sx-well)",
+                      color: isSel ? "var(--sx-pill-active-ink)" : "var(--sx-ink)",
+                    }}
+                  >
+                    {b.label}
+                  </button>
+                );
+              })}
+            </div>
+          </>
         ) : (
           <GenericSectorTrackSvg
-            segLabels={segLabels}
+            breakdowns={breakdowns}
             venueName={venueName}
             activeSector={clampedActive}
             hoveredSector={hoveredSector}
@@ -185,35 +217,6 @@ export function TrackSectorExplorer({
             onSelectSector={setActiveSector}
           />
         )}
-
-        {/* Quick accessible sector pills */}
-        <div className="mt-4 flex flex-wrap gap-1.5">
-          {breakdowns.map((b) => {
-            const isSel = b.segmentIndex === clampedActive;
-            const isLit = b.segmentIndex === shownIdx;
-            return (
-              <button
-                key={b.label}
-                type="button"
-                onMouseEnter={() => setHoveredSector(b.segmentIndex)}
-                onMouseLeave={() => setHoveredSector(null)}
-                onClick={() => setActiveSector(b.segmentIndex)}
-                aria-pressed={isSel}
-                className="font-mono-tab cursor-pointer rounded-full px-3 py-1.5 text-[11.5px] font-semibold transition-colors"
-                style={{
-                  background: isSel
-                    ? "var(--sx-pill-active-bg)"
-                    : isLit
-                      ? "var(--sx-surface-hover)"
-                      : "var(--sx-well)",
-                  color: isSel ? "var(--sx-pill-active-ink)" : "var(--sx-ink)",
-                }}
-              >
-                {b.label}
-              </button>
-            );
-          })}
-        </div>
       </section>
 
       {/* Breakdown Inspector Panel */}

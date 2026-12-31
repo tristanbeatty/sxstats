@@ -10,75 +10,76 @@ export interface TrackZoneDef {
 }
 
 /**
- * Stylized overhead Daytona Supercross sector map (not GPS telemetry).
- * Captures the signature tri-oval grass infield, long start straight, sweeping sand turn,
- * split lane, wall/over-under rhythm, and finish straight.
- * Supports both 8-sector (2026: S1-S8) and 7-sector (2025: S1-S7) timing loops.
+ * Stylized overhead Daytona Supercross silhouette (NOT GPS telemetry).
+ * Emphasizes the venue's signature long, narrow frontstretch corridor between pit road
+ * and the tri-oval grass apron, tight switchback infield lanes, sand bowl, split lane,
+ * wall/rhythm lane, and finish jump straight.
+ * Supports both 8-sector (2026: S1–S8) and 7-sector (2025: S1–S7) LiveTime loops.
  */
 const DAYTONA_ZONES_8: TrackZoneDef[] = [
   {
     index: 1,
     label: "S1",
-    name: "Start Straight & Turn 1",
-    d: "M 132 252 L 320 252 C 352 252, 366 238, 366 212",
-    pillX: 230,
-    pillY: 280,
+    name: "Long Frontstretch & Turn 1",
+    d: "M 122 224 L 548 224 C 588 224, 606 206, 606 184",
+    pillX: 342,
+    pillY: 248,
   },
   {
     index: 2,
     label: "S2",
-    name: "Tri-Oval Rhythm",
-    d: "M 366 212 C 366 184, 392 172, 428 172 L 494 172",
-    pillX: 432,
-    pillY: 146,
+    name: "East Switchback Rhythm",
+    d: "M 606 184 C 606 164, 588 156, 558 156 L 456 156 C 430 156, 420 144, 420 132",
+    pillX: 520,
+    pillY: 184,
   },
   {
     index: 3,
     label: "S3",
-    name: "Sand Section",
-    d: "M 494 172 C 556 172, 578 118, 520 88 C 482 68, 434 74, 396 86",
-    pillX: 548,
-    pillY: 74,
+    name: "Sand Bowl (East Apex)",
+    d: "M 420 132 C 420 112, 444 102, 488 102 L 556 102 C 594 102, 598 68, 556 68 L 444 68",
+    pillX: 536,
+    pillY: 46,
   },
   {
     index: 4,
     label: "S4",
     name: "Split Lane Sweeper",
-    d: "M 396 86 C 356 98, 336 128, 314 128 C 282 128, 270 96, 232 84",
-    pillX: 308,
-    pillY: 64,
+    d: "M 444 68 L 284 68 C 254 68, 240 84, 240 100 C 240 114, 224 122, 198 122",
+    pillX: 356,
+    pillY: 46,
   },
   {
     index: 5,
     label: "S5",
-    name: "West Infield Bowl",
-    d: "M 232 84 C 170 64, 96 92, 92 150 C 90 176, 114 188, 152 188",
-    pillX: 68,
-    pillY: 112,
+    name: "West Infield Hairpin",
+    d: "M 198 122 L 106 122 C 66 122, 66 72, 114 72 L 178 72",
+    pillX: 120,
+    pillY: 48,
   },
   {
     index: 6,
     label: "S6",
-    name: "Wall & Dragonback",
-    d: "M 152 188 L 258 188 C 286 188, 300 202, 286 220 C 276 232, 248 224, 214 220",
-    pillX: 204,
-    pillY: 162,
+    name: "Wall & Switchback Lane",
+    d: "M 178 72 C 194 72, 198 92, 198 106 L 198 140 C 198 158, 218 164, 248 164 L 352 164 C 378 164, 382 192, 352 192 L 222 192",
+    pillX: 306,
+    pillY: 140,
   },
   {
     index: 7,
     label: "S7",
     name: "Backstretch Whoops",
-    d: "M 214 220 C 168 214, 146 218, 114 218 C 86 218, 72 232, 72 246",
-    pillX: 62,
-    pillY: 222,
+    d: "M 222 192 L 102 192 C 70 192, 64 210, 74 218",
+    pillX: 136,
+    pillY: 168,
   },
   {
     index: 8,
     label: "S8",
     name: "Finish Jump & Tri-Oval",
-    d: "M 72 246 C 72 262, 94 252, 132 252",
-    pillX: 98,
-    pillY: 282,
+    d: "M 74 218 C 82 224, 98 224, 122 224",
+    pillX: 88,
+    pillY: 248,
   },
 ];
 
@@ -86,58 +87,58 @@ const DAYTONA_ZONES_7: TrackZoneDef[] = [
   {
     index: 1,
     label: "S1",
-    name: "Start & Turn 1",
-    d: "M 128 252 L 324 252 C 354 252, 366 238, 366 210",
-    pillX: 230,
-    pillY: 280,
+    name: "Long Frontstretch & Turn 1",
+    d: "M 122 224 L 548 224 C 588 224, 606 206, 606 184",
+    pillX: 342,
+    pillY: 248,
   },
   {
     index: 2,
     label: "S2",
-    name: "Tri-Oval Rhythm",
-    d: "M 366 210 C 366 182, 396 172, 438 172 L 496 172",
-    pillX: 432,
-    pillY: 146,
+    name: "East Switchback Rhythm",
+    d: "M 606 184 C 606 164, 588 156, 558 156 L 456 156 C 430 156, 420 144, 420 132",
+    pillX: 520,
+    pillY: 184,
   },
   {
     index: 3,
     label: "S3",
     name: "Sand Sweeper",
-    d: "M 496 172 C 556 172, 578 118, 520 88 C 482 68, 434 74, 396 86",
-    pillX: 548,
-    pillY: 74,
+    d: "M 420 132 C 420 112, 444 102, 488 102 L 556 102 C 594 102, 598 68, 556 68 L 444 68",
+    pillX: 536,
+    pillY: 46,
   },
   {
     index: 4,
     label: "S4",
     name: "Split Lane",
-    d: "M 396 86 C 356 98, 336 128, 314 128 C 282 128, 270 96, 232 84",
-    pillX: 308,
-    pillY: 64,
+    d: "M 444 68 L 284 68 C 254 68, 240 84, 240 100 C 240 114, 224 122, 198 122",
+    pillX: 356,
+    pillY: 46,
   },
   {
     index: 5,
     label: "S5",
-    name: "West Bowl",
-    d: "M 232 84 C 170 64, 96 92, 92 150 C 90 176, 114 188, 152 188",
-    pillX: 68,
-    pillY: 112,
+    name: "West Bowl Hairpin",
+    d: "M 198 122 L 106 122 C 66 122, 66 72, 114 72 L 178 72",
+    pillX: 120,
+    pillY: 48,
   },
   {
     index: 6,
     label: "S6",
-    name: "Infield Whoops & Wall",
-    d: "M 152 188 L 258 188 C 286 188, 300 202, 286 220 C 272 236, 224 220, 170 218",
-    pillX: 204,
-    pillY: 162,
+    name: "Infield Wall & Whoops",
+    d: "M 178 72 C 194 72, 198 92, 198 106 L 198 140 C 198 158, 218 164, 248 164 L 352 164 C 378 164, 382 192, 352 192 L 188 192",
+    pillX: 306,
+    pillY: 140,
   },
   {
     index: 7,
     label: "S7",
-    name: "Finish Rhythm",
-    d: "M 170 218 C 122 216, 72 224, 72 246 C 72 260, 96 252, 128 252",
-    pillX: 90,
-    pillY: 282,
+    name: "Finish Rhythm & Straight",
+    d: "M 188 192 L 102 192 C 64 192, 66 224, 122 224",
+    pillX: 112,
+    pillY: 248,
   },
 ];
 
@@ -166,23 +167,45 @@ export const DaytonaTrackSvg = memo(function DaytonaTrackSvg({
   return (
     <div onMouseLeave={() => onHoverSector(null)}>
       <svg
-        viewBox="0 0 620 338"
+        viewBox="0 0 680 300"
         className="h-auto w-full select-none"
         role="img"
-        aria-label={`Stylized Daytona Supercross ${segCount}-sector map`}
+        aria-label={`Stylized Daytona Supercross narrow frontstretch ${segCount}-sector map (approximate, not GPS)`}
       >
-        {/* Subtle tri-oval stadium backdrop */}
+        {/* Narrow Daytona frontstretch tri-oval grass corridor */}
         <path
-          d="M 46 250 C 46 110, 150 38, 310 38 C 470 38, 578 106, 578 190 C 578 262, 514 290, 392 290 L 146 290 C 80 290, 46 276, 46 250 Z"
+          d="M 42 230 C 42 168, 42 96, 42 64 C 42 40, 180 26, 340 26 C 500 26, 638 40, 638 64 L 638 230 C 638 248, 622 254, 600 254 L 80 254 C 58 254, 42 248, 42 230 Z"
           style={{ fill: "var(--sx-track-base)" }}
         />
 
-        {/* Split-lane hint decoration inside S4 */}
+        {/* Pit-wall & tri-oval apron guide lines */}
+        <line
+          x1="54"
+          y1="241"
+          x2="626"
+          y2="241"
+          style={{ stroke: "var(--sx-divider-soft)" }}
+          strokeWidth="1.5"
+          strokeDasharray="6 6"
+        />
+        <text
+          x="614"
+          y="236"
+          textAnchor="end"
+          fontSize="7.5"
+          fontWeight="600"
+          letterSpacing="0.09em"
+          style={{ fill: "var(--sx-ink-3)" }}
+        >
+          PIT WALL
+        </text>
+
+        {/* Split-lane hint decoration parallel to S4 */}
         <path
-          d="M 392 98 C 362 110, 344 136, 314 136 C 288 136, 274 110, 244 96"
+          d="M 426 80 L 298 80 C 272 80, 260 92, 256 106"
           fill="none"
           style={{ stroke: "var(--sx-divider-track)" }}
-          strokeWidth="2.5"
+          strokeWidth="2.2"
           strokeDasharray="4 4"
         />
 
@@ -193,7 +216,7 @@ export const DaytonaTrackSvg = memo(function DaytonaTrackSvg({
             d={z.d}
             fill="none"
             style={{ stroke: "var(--sx-track-divider)" }}
-            strokeWidth="24"
+            strokeWidth="18"
             strokeLinecap="round"
             strokeLinejoin="round"
           />
@@ -221,7 +244,13 @@ export const DaytonaTrackSvg = memo(function DaytonaTrackSvg({
               }}
             >
               {/* Wide invisible hit target for easy click/hover */}
-              <path d={z.d} fill="none" stroke="transparent" strokeWidth="34" strokeLinecap="round" />
+              <path
+                d={z.d}
+                fill="none"
+                stroke="transparent"
+                strokeWidth="28"
+                strokeLinecap="round"
+              />
 
               {/* Colored track ribbon */}
               <path
@@ -234,7 +263,7 @@ export const DaytonaTrackSvg = memo(function DaytonaTrackSvg({
                       ? "var(--sx-track-ribbon-hot)"
                       : "var(--sx-track-ribbon)",
                 }}
-                strokeWidth={isLit ? "18" : "15"}
+                strokeWidth={isLit ? "14" : "11.5"}
                 strokeLinecap="round"
                 strokeLinejoin="round"
               />
@@ -246,8 +275,8 @@ export const DaytonaTrackSvg = memo(function DaytonaTrackSvg({
                 style={{
                   stroke: isSelected ? "var(--sx-pill-active-ink)" : "var(--sx-track-divider)",
                 }}
-                strokeWidth="1.5"
-                strokeDasharray="4 6"
+                strokeWidth="1.2"
+                strokeDasharray="3.5 5"
                 opacity={isSelected ? 0.36 : 0.45}
               />
 
@@ -283,19 +312,19 @@ export const DaytonaTrackSvg = memo(function DaytonaTrackSvg({
         })}
 
         {/* Start / Finish gate marker */}
-        <g transform="translate(132, 252)">
+        <g transform="translate(122, 224)">
           <line
             x1="0"
-            y1="-14"
+            y1="-11"
             x2="0"
-            y2="14"
+            y2="11"
             style={{ stroke: "var(--sx-ink)" }}
             strokeWidth="3"
-            strokeDasharray="3.5 3"
+            strokeDasharray="3 2.5"
           />
           <text
             x="0"
-            y="-20"
+            y="-16"
             textAnchor="middle"
             fontSize="8.5"
             fontWeight="700"
@@ -306,17 +335,17 @@ export const DaytonaTrackSvg = memo(function DaytonaTrackSvg({
           </text>
         </g>
 
-        {/* Active sector micro-label cleanly below the track & S1/S8 pills */}
+        {/* Honest caption cleanly below the corridor & S1/S8 pills */}
         <text
-          x="310"
-          y="322"
+          x="340"
+          y="286"
           textAnchor="middle"
           fontSize="9.5"
           fontWeight="600"
-          letterSpacing="0.07em"
+          letterSpacing="0.06em"
           style={{ fill: "var(--sx-ink-3)" }}
         >
-          {`${zones.find((z) => z.index === highlighted)?.name.toUpperCase() ?? "DAYTONA"} · STYLIZED SECTOR MAP`}
+          {`${zones.find((z) => z.index === highlighted)?.name.toUpperCase() ?? "DAYTONA"} · STYLIZED / APPROXIMATE (NOT GPS TELEMETRY)`}
         </text>
       </svg>
     </div>

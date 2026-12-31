@@ -1,219 +1,189 @@
-import { memo, useMemo } from "react";
+import { Fragment, memo } from "react";
+import { ArrowRight } from "lucide-react";
 
-interface Pt {
-  x: number;
-  y: number;
-}
+import { formatSegShort, oemColorVar, shortLastName } from "../overview/overviewUtils";
+import type { SectorBreakdown } from "./sectorUtils";
 
-/** Sample a smooth closed supercross-inspired stadium circuit into equal-arc-length sector zones. */
-function buildCircuitZones(segLabels: string[]) {
-  const cx = 310;
-  const cy = 156;
-  const totalSamples = 360;
-  const pts: Pt[] = [];
-  for (let i = 0; i < totalSamples; i++) {
-    const t = (i / totalSamples) * Math.PI * 2;
-    // Rounded stadium oval with subtle infield chicane undulations
-    const rx = 212 + Math.sin(t * 2) * 18 - Math.cos(t * 3) * 12;
-    const ry = 88 + Math.sin(t * 4) * 14 + Math.cos(t * 2) * 10;
-    pts.push({
-      x: cx + Math.cos(t) * rx,
-      y: cy + Math.sin(t) * ry,
-    });
-  }
-
-  // Cumulative arc length
-  const cumLen = [0];
-  let total = 0;
-  for (let i = 1; i <= totalSamples; i++) {
-    const a = pts[i - 1];
-    const b = pts[i % totalSamples];
-    total += Math.hypot(b.x - a.x, b.y - a.y);
-    cumLen.push(total);
-  }
-
-  const n = Math.max(1, segLabels.length);
-  const segLen = total / n;
-
-  const pointAtDist = (dist: number): Pt => {
-    const target = ((dist % total) + total) % total;
-    for (let i = 1; i < cumLen.length; i++) {
-      if (cumLen[i] >= target) {
-        const span = Math.max(0.001, cumLen[i] - cumLen[i - 1]);
-        const frac = (target - cumLen[i - 1]) / span;
-        const a = pts[i - 1];
-        const b = pts[i % totalSamples];
-        return { x: a.x + (b.x - a.x) * frac, y: a.y + (b.y - a.y) * frac };
-      }
-    }
-    return pts[0];
-  };
-
-  return segLabels.map((lbl, idx) => {
-    const dStart = idx * segLen;
-    const dEnd = (idx + 1) * segLen;
-    const steps = 20;
-    let d = "";
-    for (let s = 0; s <= steps; s++) {
-      const p = pointAtDist(dStart + ((dEnd - dStart) * s) / steps);
-      d += s === 0 ? `M ${p.x.toFixed(1)} ${p.y.toFixed(1)}` : ` L ${p.x.toFixed(1)} ${p.y.toFixed(1)}`;
-    }
-    const mid = pointAtDist((dStart + dEnd) / 2);
-    // Push label pill slightly outward along radial vector from circuit center
-    const vx = mid.x - cx;
-    const vy = mid.y - cy;
-    const mag = Math.max(1, Math.hypot(vx, vy));
-    const pillX = mid.x + (vx / mag) * 34;
-    const pillY = mid.y + (vy / mag) * 30;
-    return {
-      index: idx + 1,
-      label: lbl,
-      d,
-      pillX,
-      pillY,
-    };
-  });
-}
-
+/**
+ * Honest interactive linear sector timeline (`S1 -> S2 -> ... -> SN`) used for
+ * all stadium rounds where official GPS track geometry is not published.
+ * Never fabricates a racetrack loop; surfaces loop leader, avg time, and field spread cues.
+ */
 export const GenericSectorTrackSvg = memo(function GenericSectorTrackSvg({
-  segLabels,
+  breakdowns,
   venueName,
   activeSector,
   hoveredSector,
   onHoverSector,
   onSelectSector,
 }: {
-  segLabels: string[];
+  breakdowns: SectorBreakdown[];
   venueName: string;
   activeSector: number;
   hoveredSector: number | null;
   onHoverSector: (idx: number | null) => void;
   onSelectSector: (idx: number) => void;
 }) {
-  const zones = useMemo(() => buildCircuitZones(segLabels), [segLabels]);
-  const highlighted = hoveredSector ?? activeSector;
+  const maxSpread = Math.max(150, ...breakdowns.map((b) => b.spreadMs));
 
   return (
-    <div onMouseLeave={() => onHoverSector(null)}>
-      <svg
-        viewBox="0 0 620 318"
-        className="h-auto w-full select-none"
-        role="img"
-        aria-label={`${venueName} interactive ${segLabels.length}-sector circuit map`}
+    <div
+      className="space-y-4"
+      onMouseLeave={() => onHoverSector(null)}
+    >
+      <div
+        className="flex flex-wrap items-center justify-between gap-2 rounded-[14px] px-3.5 py-2.5 text-[11.5px]"
+        style={{ background: "var(--sx-well)", color: "var(--sx-ink-3)" }}
       >
-        {/* Stadium floor silhouette */}
-        <rect
-          x="42"
-          y="34"
-          width="536"
-          height="244"
-          rx="96"
-          style={{ fill: "var(--sx-track-base)" }}
-        />
+        <span>
+          Linear LiveTime loop order for <strong style={{ color: "var(--sx-ink-2)" }}>{venueName}</strong> — no schematic track shape shown (GPS layout unavailable).
+        </span>
+        <span className="font-mono-tab shrink-0 text-[10.5px] uppercase tracking-[0.06em]">
+          {breakdowns.length} Timing Loops
+        </span>
+      </div>
 
-        {/* Continuous backing ribbon */}
-        {zones.map((z) => (
-          <path
-            key={`base-${z.index}`}
-            d={z.d}
-            fill="none"
-            style={{ stroke: "var(--sx-track-divider)" }}
-            strokeWidth="24"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        ))}
-
-        {/* Clickable equal-loop sector segments */}
-        {zones.map((z) => {
-          const isSelected = z.index === activeSector;
-          const isHot = z.index === hoveredSector;
+      {/* Interactive linear S1 -> S2 -> ... -> SN sequence */}
+      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+        {breakdowns.map((b, idx) => {
+          const isSelected = b.segmentIndex === activeSector;
+          const isHot = b.segmentIndex === hoveredSector;
           const isLit = isSelected || isHot;
+          const lead = b.topRiders[0] ?? null;
+          const spreadRatio = Math.max(0.14, Math.min(1, b.spreadMs / maxSpread));
+
           return (
-            <g
-              key={z.index}
-              className="cursor-pointer"
-              role="button"
-              tabIndex={0}
-              aria-label={`Sector ${z.label}`}
-              onMouseEnter={() => onHoverSector(z.index)}
-              onClick={() => onSelectSector(z.index)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" || e.key === " ") {
-                  e.preventDefault();
-                  onSelectSector(z.index);
-                }
-              }}
-            >
-              <path d={z.d} fill="none" stroke="transparent" strokeWidth="36" strokeLinecap="round" />
-              <path
-                d={z.d}
-                fill="none"
+            <Fragment key={b.label}>
+              <button
+                type="button"
+                onMouseEnter={() => onHoverSector(b.segmentIndex)}
+                onFocus={() => onHoverSector(b.segmentIndex)}
+                onClick={() => onSelectSector(b.segmentIndex)}
+                aria-pressed={isSelected}
+                aria-label={`${b.label}: ${lead ? `${lead.riderName} leads at ${formatSegShort(lead.avgMs)}` : "no data"}`}
+                className="group relative flex cursor-pointer flex-col justify-between overflow-hidden rounded-[16px] p-3.5 text-left transition-transform duration-150 hover:-translate-y-0.5"
                 style={{
-                  stroke: isSelected
-                    ? "var(--sx-track-ribbon-active)"
-                    : isHot
-                      ? "var(--sx-track-ribbon-hot)"
-                      : "var(--sx-track-ribbon)",
+                  background: isSelected ? "var(--sx-pill-active-bg)" : "var(--sx-well)",
+                  color: isSelected ? "var(--sx-pill-active-ink)" : "var(--sx-ink)",
+                  boxShadow: isLit ? "var(--sx-shadow-capsule)" : "none",
                 }}
-                strokeWidth={isLit ? "18" : "15"}
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-              <g transform={`translate(${z.pillX.toFixed(1)}, ${z.pillY.toFixed(1)})`}>
-                <rect
-                  x="-18"
-                  y="-11"
-                  width="36"
-                  height="22"
-                  rx="11"
-                  style={{
-                    fill: isLit ? "var(--sx-pill-active-bg)" : "var(--sx-track-label-bg)",
-                    stroke: isLit ? "var(--sx-pill-active-bg)" : "var(--sx-divider-track)",
-                    strokeWidth: "1",
-                  }}
-                />
-                <text
-                  y="3.8"
-                  textAnchor="middle"
-                  fontSize="10.5"
-                  fontWeight="700"
-                  className="font-mono-tab"
-                  style={{
-                    fill: isLit ? "var(--sx-pill-active-ink)" : "var(--sx-track-label-ink)",
-                  }}
-                >
-                  {z.label}
-                </text>
-              </g>
-            </g>
+              >
+                {/* Thin OEM lead stripe across top edge when unselected */}
+                {lead && !isSelected ? (
+                  <span
+                    aria-hidden="true"
+                    className="absolute inset-x-0 top-0 h-[2.5px]"
+                    style={{ background: oemColorVar(lead.oem), opacity: 0.9 }}
+                  />
+                ) : null}
+
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-display text-[22px] font-bold leading-none">
+                    {b.label}
+                  </span>
+                  {idx < breakdowns.length - 1 ? (
+                    <ArrowRight
+                      className="h-3.5 w-3.5 opacity-45"
+                      strokeWidth={2}
+                      aria-hidden="true"
+                    />
+                  ) : (
+                    <span
+                      className="font-mono-tab text-[9.5px] font-semibold uppercase tracking-[0.06em] opacity-60"
+                    >
+                      S/F
+                    </span>
+                  )}
+                </div>
+
+                <div className="mt-3">
+                  <div
+                    className="font-mono-tab text-[15px] font-bold leading-tight"
+                    style={{
+                      color: isSelected ? "var(--sx-pill-active-ink)" : "var(--sx-ink)",
+                    }}
+                  >
+                    {lead ? formatSegShort(lead.avgMs) : "—"}
+                  </div>
+                  <div
+                    className="mt-0.5 truncate text-[11px]"
+                    style={{
+                      color: isSelected ? "var(--sx-pill-active-ink)" : "var(--sx-ink-3)",
+                      opacity: isSelected ? 0.78 : 1,
+                    }}
+                  >
+                    {lead ? `${shortLastName(lead.riderName)} · ${lead.oem}` : "No split"}
+                  </div>
+                </div>
+
+                {/* Field spread cue bar */}
+                <div className="mt-3 space-y-1">
+                  <div className="flex items-baseline justify-between text-[9.5px]">
+                    <span
+                      className="uppercase tracking-[0.06em]"
+                      style={{
+                        color: isSelected ? "var(--sx-pill-active-ink)" : "var(--sx-ink-3)",
+                        opacity: isSelected ? 0.7 : 1,
+                      }}
+                    >
+                      Spread
+                    </span>
+                    <span
+                      className="font-mono-tab font-semibold"
+                      style={{
+                        color: isSelected ? "var(--sx-pill-active-ink)" : "var(--sx-ink-2)",
+                      }}
+                    >
+                      {formatSegShort(b.spreadMs)}
+                    </span>
+                  </div>
+                  <div
+                    className="h-[3px] w-full overflow-hidden rounded-full"
+                    style={{
+                      background: isSelected
+                        ? "color-mix(in srgb, var(--sx-pill-active-ink) 22%, transparent)"
+                        : "var(--sx-divider-soft)",
+                    }}
+                  >
+                    <div
+                      className="h-full rounded-full"
+                      style={{
+                        width: `${Math.round(spreadRatio * 100)}%`,
+                        background: isSelected
+                          ? "var(--sx-pill-active-ink)"
+                          : lead
+                            ? oemColorVar(lead.oem)
+                            : "var(--sx-ink-3)",
+                        opacity: isSelected ? 0.85 : 0.9,
+                      }}
+                    />
+                  </div>
+                </div>
+              </button>
+            </Fragment>
           );
         })}
+      </div>
 
-        {/* Center label */}
-        <text
-          x="310"
-          y="150"
-          textAnchor="middle"
-          fontSize="11"
-          fontWeight="700"
-          letterSpacing="0.08em"
-          style={{ fill: "var(--sx-ink-2)" }}
-        >
-          {venueName.toUpperCase()}
-        </text>
-        <text
-          x="310"
-          y="168"
-          textAnchor="middle"
-          fontSize="9.5"
-          fontWeight="600"
-          letterSpacing="0.06em"
-          style={{ fill: "var(--sx-ink-3)" }}
-        >
-          {`SECTOR ${highlighted} OF ${segLabels.length} · SCHEMATIC CIRCUIT`}
-        </text>
-      </svg>
+      {/* Horizontal compact flow summary rail showing sequence at a glance */}
+      <div className="flex flex-wrap items-center gap-1.5 px-1 text-[10.5px]" style={{ color: "var(--sx-ink-3)" }}>
+        <span className="font-semibold uppercase tracking-[0.07em]">Flow:</span>
+        {breakdowns.map((b, idx) => (
+          <span key={`flow-${b.label}`} className="inline-flex items-center gap-1.5">
+            <span
+              className="font-mono-tab font-semibold"
+              style={{
+                color: b.segmentIndex === (hoveredSector ?? activeSector)
+                  ? "var(--sx-ink)"
+                  : "var(--sx-ink-3)",
+              }}
+            >
+              {b.label}
+            </span>
+            {idx < breakdowns.length - 1 ? <span aria-hidden="true">→</span> : null}
+          </span>
+        ))}
+      </div>
     </div>
   );
 });
