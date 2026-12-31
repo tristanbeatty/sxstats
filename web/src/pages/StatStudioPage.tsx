@@ -16,14 +16,18 @@ const LapChartPage = lazy(() =>
 const WhatIfPage = lazy(() =>
   import("./WhatIfPage").then((m) => ({ default: m.WhatIfPage })),
 );
+const SandboxPage = lazy(() =>
+  import("./SandboxPage").then((m) => ({ default: m.SandboxPage })),
+);
 
-export type StudioTool = "races" | "telemetry" | "lap-chart" | "what-if";
+export type StudioTool = "races" | "telemetry" | "lap-chart" | "what-if" | "sandbox";
 
 const STUDIO_TABS: { id: StudioTool; label: string }[] = [
   { id: "races", label: "Race Center" },
   { id: "telemetry", label: "Telemetry" },
   { id: "lap-chart", label: "Lap Chart" },
   { id: "what-if", label: "What-If" },
+  { id: "sandbox", label: "Sandbox" },
 ];
 
 export function StatStudioPage() {
@@ -36,13 +40,13 @@ export function StatStudioPage() {
     (next: StudioTool) => {
       const nextParams = new URLSearchParams();
       nextParams.set("tool", next);
-      // Carry shared round context smoothly when jumping between Race Center and Telemetry
+      // Carry shared round/rider context smoothly across Race Center, Telemetry, and Sandbox
       const ev = searchParams.get("event");
-      if (ev && (next === "races" || next === "telemetry")) {
+      if (ev && (next === "races" || next === "telemetry" || next === "sandbox")) {
         nextParams.set("event", ev);
       }
       const rid = searchParams.get("rider");
-      if (rid && next === "telemetry") {
+      if (rid && (next === "telemetry" || next === "sandbox")) {
         nextParams.set("rider", rid);
       }
       setSearchParams(nextParams, { replace: true });
@@ -64,8 +68,10 @@ export function StatStudioPage() {
           <TelemetryPage />
         ) : activeTool === "lap-chart" ? (
           <LapChartPage />
-        ) : (
+        ) : activeTool === "what-if" ? (
           <WhatIfPage />
+        ) : (
+          <SandboxPage />
         )}
       </Suspense>
     </div>
