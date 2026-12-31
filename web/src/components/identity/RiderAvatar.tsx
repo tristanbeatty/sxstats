@@ -9,17 +9,21 @@ import {
 import type { Division } from "../../data/types";
 import { NumberPlate, type PlateSize } from "./NumberPlate";
 
-const AVATAR_PX: Record<PlateSize, number> = {
-  xs: 26,
-  sm: 36,
-  md: 42,
-  lg: 50,
-  xl: 64,
+const SLOT_DIM: Record<PlateSize, { w: number; h: number; numFont: number; plate: PlateSize }> = {
+  xs: { w: 38, h: 36, numFont: 12.5, plate: "xs" },
+  sm: { w: 44, h: 40, numFont: 13.5, plate: "sm" },
+  md: { w: 52, h: 46, numFont: 15, plate: "md" },
+  lg: { w: 62, h: 56, numFont: 17, plate: "lg" },
+  xl: { w: 84, h: 74, numFont: 20, plate: "xl" },
 };
 
 /**
- * Displays a local drop-in rider portrait when present in `public/assets/riders/manifest.json`;
- * otherwise falls back instantaneously to the code-generated SX `NumberPlate` (zero 404s).
+ * Unboxed broadcast-style rider portrait slot.
+ * - When a local `.webp` cutout is indexed in `public/assets/riders/manifest.json`, renders the
+ *   transparent cutout directly on the row surface with a soft bottom fade and bold italic race
+ *   number overlaid on the bottom-right shoulder.
+ * - When no portrait exists (or decoding fails), falls back to the hexagonal `NumberPlate`
+ *   centered inside the exact same slot footprint so every row stays aligned.
  */
 export function RiderAvatar({
   riderId,
@@ -29,6 +33,8 @@ export function RiderAvatar({
   division,
   isLeader = false,
   size = "sm",
+  eager = false,
+  showOverlayNumber = true,
 }: {
   riderId: string;
   riderName: string;
@@ -37,6 +43,8 @@ export function RiderAvatar({
   division?: Division | string;
   isLeader?: boolean;
   size?: PlateSize;
+  eager?: boolean;
+  showOverlayNumber?: boolean;
 }) {
   const [, bump] = useState(0);
   const [brokenUrl, setBrokenUrl] = useState<string | null>(null);
@@ -48,41 +56,54 @@ export function RiderAvatar({
     return subscribeAssetManifests(() => bump((n) => n + 1));
   }, []);
 
+  const dim = SLOT_DIM[size];
   const portraitUrl = resolveRiderPortraitUrl(riderId);
+  const numStr = String(number || "");
+
   if (!portraitUrl || portraitUrl === brokenUrl) {
     return (
-      <NumberPlate
-        number={number}
-        oem={oem}
-        division={division}
-        isLeader={isLeader}
-        size={size}
-        title={`${riderName} · #${number}${isLeader ? " · Leader" : ""}`}
-      />
+      <span
+        className="inline-flex shrink-0 items-center justify-center align-middle"
+        style={{ width: dim.w, height: dim.h }}
+      >
+        <NumberPlate
+          number={number}
+          oem={oem}
+          division={division}
+          isLeader={isLeader}
+          size={dim.plate}
+          title={`${riderName} · #${numStr || "—"}${isLeader ? " · Leader" : ""}`}
+        />
+      </span>
     );
   }
 
-  const px = AVATAR_PX[size];
   return (
     <span
-      className="relative inline-flex shrink-0 overflow-hidden rounded-[11px]"
-      style={{
-        width: px,
-        height: px,
-        background: "var(--sx-well)",
-        boxShadow: isLeader
-          ? "0 0 0 2px var(--sx-red-plate-bg)"
-          : "0 0 0 1px var(--sx-divider-soft)",
-      }}
-      title={`${riderName} · #${number}`}
+      className="relative inline-flex shrink-0 items-end justify-center overflow-visible align-middle"
+      style={{ width: dim.w, height: dim.h }}
+      title={`${riderName} · #${numStr || "—"}${isLeader ? " · Leader" : ""}`}
     >
       <img
         src={portraitUrl}
         alt={riderName}
         onError={() => setBrokenUrl(portraitUrl)}
-        className="h-full w-full object-cover object-top"
-        loading="lazy"
+        loading={eager ? "eager" : "lazy"}
+        decoding="async"
+        className="sx-cutout-mask h-full w-full select-none object-contain object-bottom"
       />
+      {showOverlayNumber && numStr && numStr !== "—" ? (
+        <span
+          aria-hidden="true"
+          className="sx-cutout-num pointer-events-none absolute bottom-[-1px] right-[-2px]"
+          style={{
+            fontSize: numStr.length >= 3 ? dim.numFont - 1.5 : dim.numFont,
+            color: isLeader ? "var(--sx-cutout-num-leader)" : "var(--sx-ink)",
+          }}
+        >
+          {numStr}
+        </span>
+      ) : null}
     </span>
   );
 }

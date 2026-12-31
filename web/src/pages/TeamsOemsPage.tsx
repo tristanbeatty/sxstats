@@ -15,6 +15,7 @@ import {
 import { SegmentedTabs } from "../components/SegmentedTabs";
 import { NumberPlate } from "../components/identity/NumberPlate";
 import { OemBadge } from "../components/identity/OemBadge";
+import { RiderAvatar } from "../components/identity/RiderAvatar";
 import { TeamBadge } from "../components/identity/TeamBadge";
 import { TickMeter } from "../components/identity/TickMeter";
 import { oemColorVar, shortLastName } from "../components/overview/overviewUtils";
@@ -442,7 +443,9 @@ export function TeamsOemsPage() {
                       style={{ background: "var(--sx-well)" }}
                     >
                       <div className="flex min-w-0 items-center gap-2">
-                        <NumberPlate
+                        <RiderAvatar
+                          riderId={r.rider_id}
+                          riderName={r.name}
                           number={r.number === "TBD" ? "?" : r.number}
                           oem={r.oem}
                           division={r.division === "250SX-TBD" ? "250SX-East" : r.division}

@@ -166,6 +166,22 @@ export function shortLastName(fullName: string): string {
   return parts[parts.length - 1];
 }
 
+export function splitRiderName(fullName: string): { firstName: string; lastName: string } {
+  const parts = fullName.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return { firstName: "", lastName: fullName };
+  if (parts.length === 1) return { firstName: "", lastName: parts[0] };
+  if (parts.length >= 3 && NAME_SUFFIXES.has(parts[parts.length - 1].toLowerCase())) {
+    return {
+      firstName: parts.slice(0, -2).join(" "),
+      lastName: parts.slice(-2).join(" "),
+    };
+  }
+  return {
+    firstName: parts[0],
+    lastName: parts.slice(1).join(" "),
+  };
+}
+
 export function classifyFinishTier(position: number | null, status: string | null): FinishTier {
   if (position === null || !status) return "empty";
   const st = status.toUpperCase();

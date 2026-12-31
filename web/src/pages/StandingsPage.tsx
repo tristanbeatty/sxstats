@@ -14,12 +14,14 @@ import {
   SkeletonCard,
 } from "../components/Primitives";
 import { SegmentedTabs } from "../components/SegmentedTabs";
+import { NumberPlate } from "../components/identity/NumberPlate";
 import { OemBadge } from "../components/identity/OemBadge";
 import { RiderAvatar } from "../components/identity/RiderAvatar";
 import { TickMeter } from "../components/identity/TickMeter";
 import {
   buildRiderLedger,
   oemColorVar,
+  splitRiderName,
   tierColorVar,
   type FinishTier,
   type FormDot,
@@ -27,6 +29,12 @@ import {
 } from "../components/overview/overviewUtils";
 import { useChartTheme } from "../components/useChartTheme";
 import { PreSeasonEmptyState } from "../components/preseason/PreSeasonEmptyState";
+import {
+  areAssetManifestsLoaded,
+  ensureAssetManifestsLoaded,
+  resolveRiderPortraitUrl,
+  subscribeAssetManifests,
+} from "../data/assets";
 import { PRESEASON_SEASON } from "../data/preseason2027";
 import { getCachedSeasonResults, getCachedStandings, loadStandings } from "../data/loader";
 import type { ResultRow, StandingsRow } from "../data/types";
@@ -63,6 +71,15 @@ export function StandingsPage() {
   });
   const [topN, setTopN] = useState<number>(8);
   const [tab, setTab] = useState<"points" | "gap" | "matrix">("points");
+  const [, bumpAssets] = useState(0);
+  const [brokenUrls, setBrokenUrls] = useState<Record<string, boolean>>({});
+
+  useEffect(() => {
+    if (!areAssetManifestsLoaded()) {
+      void ensureAssetManifestsLoaded();
+    }
+    return subscribeAssetManifests(() => bumpAssets((n) => n + 1));
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -504,90 +521,145 @@ export function StandingsPage() {
         <EmptyState title="No standings rows" body="Try another season or division in the header." />
       ) : (
         <div className="space-y-6">
-          {/* P1–P3 Editorial Podium Header */}
+          {/* P1–P3 Broadcast Podium Cards */}
           {podium.length > 0 ? (
             <div className="grid gap-4 md:grid-cols-3">
               {podium.map((entry, idx) => {
                 const { row, bikeNumber } = entry;
                 const isLeader = idx === 0;
+                const oemColor = oemColorVar(row.oem);
+                const portraitUrl = resolveRiderPortraitUrl(row.rider_id);
+                const showPortrait = Boolean(portraitUrl) && !brokenUrls[portraitUrl!];
+                const { firstName, lastName } = splitRiderName(row.rider_name);
                 return (
                   <button
                     key={row.rider_id}
                     type="button"
                     onClick={() => handleInspectRider(row.rider_id)}
-                    className="sx-card group relative flex cursor-pointer flex-col justify-between overflow-hidden p-5 text-left transition-transform duration-150 hover:-translate-y-0.5"
-                    style={{
-                      background: isLeader ? "var(--sx-surface)" : "var(--sx-surface)",
-                    }}
+                    className="sx-card group relative flex min-h-[178px] cursor-pointer flex-col justify-between overflow-hidden p-5 text-left transition-transform duration-150 hover:-translate-y-0.5"
                   >
+                    {/* Top hairline */}
                     <span
                       aria-hidden="true"
-                      className="absolute inset-x-0 top-0 h-[3px]"
+                      className="absolute inset-x-0 top-0 z-20 h-[3px]"
                       style={{
-                        background: isLeader ? "var(--sx-red-plate-bg)" : oemColorVar(row.oem),
-                        opacity: isLeader ? 1 : 0.72,
+                        background: isLeader ? "var(--sx-red-plate-bg)" : oemColor,
+                        opacity: isLeader ? 1 : 0.8,
                       }}
                     />
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="flex items-center gap-3 min-w-0">
-                        <RiderAvatar
-                          riderId={row.rider_id}
-                          riderName={row.rider_name}
-                          number={bikeNumber}
-                          oem={row.oem}
-                          division={division}
-                          isLeader={isLeader}
-                          size="lg"
+                    {/* Restrained OEM radial glow anchored behind rider shoulders */}
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-0 z-0"
+                      style={{
+                        background: `radial-gradient(circle at 84% 78%, color-mix(in srgb, ${oemColor} var(--sx-hero-glow-mix), transparent) 0%, transparent 62%)`,
+                      }}
+                    />
+                    {/* Ghosted race number watermark */}
+                    <span
+                      aria-hidden="true"
+                      className="sx-watermark-num pointer-events-none absolute -bottom-2 right-3 z-0 text-[104px]"
+                      style={{ color: "var(--sx-ink)" }}
+                    >
+                      {bikeNumber}
+                    </span>
+
+                    {/* Flush bottom-right transparent cutout */}
+                    {showPortrait && portraitUrl ? (
+                      <div className="pointer-events-none absolute bottom-0 right-1 z-10 flex h-[142px] w-[142px] items-end justify-end">
+                        <img
+                          src={portraitUrl}
+                          alt={row.rider_name}
+                          onError={() =>
+                            setBrokenUrls((prev) => ({ ...prev, [portraitUrl]: true }))
+                          }
+                          loading="eager"
+                          decoding="async"
+                          className="sx-cutout-mask-hero block h-full w-full select-none object-contain object-bottom"
                         />
-                        <div className="min-w-0">
-                          <div className="sx-kicker">
-                            P{row.rank} {isLeader ? "· Red Plate Leader" : "· Contender"}
-                          </div>
+                      </div>
+                    ) : null}
+
+                    {/* Top identity stack */}
+                    <div className={`relative z-20 ${showPortrait ? "pr-[116px]" : ""}`}>
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2">
+                          <span className="sx-kicker">
+                            P{row.rank} {isLeader ? "· Leader" : "· Contender"}
+                          </span>
+                          <ArrowUpRight
+                            className="h-3.5 w-3.5 opacity-0 transition-opacity group-hover:opacity-80"
+                            style={{ color: "var(--sx-ink-2)" }}
+                          />
+                        </div>
+                        {!showPortrait ? (
+                          <NumberPlate
+                            number={bikeNumber}
+                            oem={row.oem}
+                            division={division}
+                            isLeader={isLeader}
+                            size="sm"
+                          />
+                        ) : null}
+                      </div>
+
+                      <div className="mt-2.5 min-w-0">
+                        {firstName ? (
                           <div
-                            className="font-display truncate text-[21px] font-bold leading-tight tracking-[-0.01em]"
-                            style={{ color: "var(--sx-ink)" }}
+                            className="truncate text-[11px] font-semibold uppercase leading-none tracking-[0.14em]"
+                            style={{ color: "var(--sx-ink-2)" }}
                           >
-                            {row.rider_name}
+                            {firstName}
                           </div>
-                          <div className="mt-1 flex items-center gap-2">
-                            <OemBadge oem={row.oem} showName />
-                          </div>
+                        ) : null}
+                        <div
+                          className="font-display mt-0.5 truncate text-[30px] font-extrabold uppercase leading-[0.9] tracking-[-0.02em]"
+                          style={{ color: "var(--sx-ink)" }}
+                        >
+                          {lastName}
                         </div>
                       </div>
-                      <ArrowUpRight
-                        className="h-4 w-4 shrink-0 opacity-0 transition-opacity group-hover:opacity-80"
-                        style={{ color: "var(--sx-ink-2)" }}
-                      />
+                      <div className="mt-2 flex items-center gap-2">
+                        {showPortrait ? (
+                          <NumberPlate
+                            number={bikeNumber}
+                            oem={row.oem}
+                            division={division}
+                            isLeader={isLeader}
+                            size="xs"
+                          />
+                        ) : null}
+                        <OemBadge oem={row.oem} showName />
+                      </div>
                     </div>
 
-                    <div className="mt-5 flex items-end justify-between gap-3">
-                      <div>
-                        <div
-                          className="font-display tabular-nums text-[44px] font-bold leading-[0.9] tracking-[-0.02em]"
+                    {/* Bottom points + pace meter */}
+                    <div className={`relative z-20 mt-4 ${showPortrait ? "pr-[116px]" : ""}`}>
+                      <div className="flex items-baseline gap-1.5">
+                        <span
+                          className="font-display tabular-nums text-[40px] font-bold leading-[0.88] tracking-[-0.02em]"
                           style={{ color: "var(--sx-ink)" }}
                         >
                           {row.cumulative_points}
-                        </div>
-                        <div className="sx-kicker mt-1">
-                          {row.gap_to_leader === 0 ? "Points Lead" : `${row.gap_to_leader} Behind`}
-                        </div>
+                        </span>
+                        <span className="sx-kicker">
+                          {row.gap_to_leader === 0 ? "Lead" : `${row.gap_to_leader}`}
+                        </span>
                       </div>
-                      <div className="text-right">
-                        <div
-                          className="font-mono-tab text-[12px] font-semibold"
-                          style={{ color: "var(--sx-ink)" }}
-                        >
-                          {row.wins}W · {row.podiums}P · {row.top5s} T5
-                        </div>
-                        <div className="mt-1.5 flex justify-end">
-                          <TickMeter
-                            ratio={row.cumulative_points / leaderPts}
-                            ticks={14}
-                            height={10}
-                            activeColor={isLeader ? "var(--sx-red-plate-bg)" : oemColorVar(row.oem)}
-                            label={`${row.rider_name} points vs leader`}
-                          />
-                        </div>
+                      <div
+                        className="font-mono-tab mt-1 text-[11px] font-semibold"
+                        style={{ color: "var(--sx-ink-2)" }}
+                      >
+                        {row.wins}W · {row.podiums}P · {row.top5s} T5
+                      </div>
+                      <div className="mt-1.5">
+                        <TickMeter
+                          ratio={row.cumulative_points / leaderPts}
+                          ticks={14}
+                          height={8}
+                          activeColor={isLeader ? "var(--sx-red-plate-bg)" : oemColor}
+                          label={`${row.rider_name} points vs leader`}
+                        />
                       </div>
                     </div>
                   </button>

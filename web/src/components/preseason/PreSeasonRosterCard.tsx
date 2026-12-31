@@ -9,8 +9,8 @@ import {
 } from "../../data/preseason2027";
 import type { Division } from "../../data/types";
 import { Pill } from "../Primitives";
-import { NumberPlate } from "../identity/NumberPlate";
 import { OemBadge } from "../identity/OemBadge";
+import { RiderAvatar } from "../identity/RiderAvatar";
 import { oemColorVar } from "../overview/overviewUtils";
 
 type DivFilter = "ALL" | PreSeasonDivision;
@@ -193,12 +193,13 @@ export const PreSeasonRosterCard = memo(function PreSeasonRosterCard({
                   style={{ background: oemColorVar(rider.oem) }}
                 />
                 <div className="flex min-w-0 items-center gap-3 pl-1">
-                  <NumberPlate
+                  <RiderAvatar
+                    riderId={rider.rider_id}
+                    riderName={rider.name}
                     number={rider.number === "TBD" ? "?" : rider.number}
                     oem={rider.oem}
                     division={rider.division === "250SX-TBD" ? "250SX-East" : rider.division}
                     size="sm"
-                    title={`${rider.name} · ${rider.number}`}
                   />
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">

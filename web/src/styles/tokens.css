@@ -86,6 +86,13 @@ html[data-theme="light"] {
   --sx-red-plate-bar-bg: #111318;
   --sx-hover-ring: rgba(17, 19, 24, 0.24);
 
+  /* Broadcast cutout portrait tokens (light surfaces) */
+  --sx-cutout-num-halo: #ffffff;
+  --sx-cutout-num-leader: #b42318;
+  --sx-watermark-opacity: 0.085;
+  --sx-hero-glow-mix: 16%;
+  --sx-banner-glow-mix: 15%;
+
   /* Number plate tokens (light surfaces) */
   --sx-plate-450-bg: #ffffff;
   --sx-plate-450-ink: #111318;
@@ -252,6 +259,13 @@ html[data-theme="dark"] {
   --sx-red-plate-bar-bg: #111318;
   --sx-hover-ring: rgba(245, 247, 250, 0.34);
 
+  /* Broadcast cutout portrait tokens (dark surfaces) */
+  --sx-cutout-num-halo: #111318;
+  --sx-cutout-num-leader: #f2645a;
+  --sx-watermark-opacity: 0.11;
+  --sx-hero-glow-mix: 22%;
+  --sx-banner-glow-mix: 22%;
+
   /* Number plate tokens (dark surfaces) */
   --sx-plate-450-bg: #f1f4f8;
   --sx-plate-450-ink: #111318;
@@ -408,6 +422,40 @@ html[data-theme="dark"] {
   font-family: var(--sx-font-display);
   font-weight: var(--sx-display-weight);
   letter-spacing: var(--sx-display-track);
+}
+
+/* Broadcast transparent-cutout portraits: soft bottom melt & crisp shoulder number */
+.sx-cutout-mask {
+  -webkit-mask-image: linear-gradient(to bottom, #000 72%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 72%, transparent 100%);
+}
+
+.sx-cutout-mask-hero {
+  -webkit-mask-image: linear-gradient(to bottom, #000 78%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 78%, transparent 100%);
+}
+
+.sx-cutout-num {
+  font-family: var(--sx-font-display);
+  font-style: italic;
+  font-weight: 800;
+  line-height: 0.85;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums lining-nums;
+  -webkit-text-stroke: 3px var(--sx-cutout-num-halo);
+  paint-order: stroke fill;
+  text-shadow: 0 1px 4px var(--sx-cutout-num-halo);
+}
+
+.sx-watermark-num {
+  font-family: var(--sx-font-display);
+  font-style: italic;
+  font-weight: 800;
+  line-height: 0.82;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums lining-nums;
+  opacity: var(--sx-watermark-opacity);
+  user-select: none;
 }
 
 /* Elastic GPU-composited liquid glide indicator (animated via Web Animations API) */
