@@ -6455,7 +6455,7 @@ event_id,season,series,round_number,championship_division,rider_id,rider_name,oe
 2026-SX-R04,2026,SX,4,250SX-East,blake-davies,Blake Davies,Husqvarna,AVL Racing Team,0,0,25,-25,0,0,0,0,0,False
 2026-SX-R04,2026,SX,4,250SX-East,brandon-pederson,Brandon Pederson,Kawasaki,Brandon Pederson,0,0,26,-25,0,0,0,0,0,False
 2026-SX-R04,2026,SX,4,250SX-East,brayden-ehlermann,Brayden Ehlermann,GASGAS,Wildcat Race Team,0,0,27,-25,0,0,0,0,0,False
-2026-SX-R04,2026,SX,4,250SX-East,brian-saunier,Brian Saunier,KTM,Brian Saunier Racing,0,0,28,-25,0,0,0,0,0,False
+2026-SX-R04,2026,SX,4,250SX-East,brian-saunier,Brian Saunier,KTM,,0,0,28,-25,0,0,0,0,0,False
 2026-SX-R04,2026,SX,4,250SX-East,bryce-shelly,Bryce Shelly,Yamaha,Gizmo Mods Yamaha,0,0,29,-25,0,0,0,0,0,False
 2026-SX-R04,2026,SX,4,250SX-East,bryton-carroll,Bryton Carroll,Yamaha,Life of a Privateer,0,0,30,-25,0,0,0,0,0,False
 2026-SX-R04,2026,SX,4,250SX-East,cj-benard,CJ Benard,Yamaha,Gizmo Racing Yamaha,0,0,31,-25,0,0,0,0,0,False
@@ -6519,7 +6519,7 @@ event_id,season,series,round_number,championship_division,rider_id,rider_name,oe
 2026-SX-R04,2026,SX,4,250SX-East,scotty-wennerstrom,Scotty Wennerstrom,KTM,"Cardinal Revenue Solutions, NRX Motorsports, Galaxy Cloaking, Turn One Powersports KTM",0,0,89,-25,0,0,0,0,0,False
 2026-SX-R04,2026,SX,4,250SX-East,seth-hammaker,Seth Hammaker,Kawasaki,Monster Energy Pro Circuit Kawasaki,0,0,90,-25,0,0,0,0,0,False
 2026-SX-R04,2026,SX,4,250SX-East,slade-varola,Slade Varola,Yamaha,Next Level Racing,0,0,91,-25,0,0,0,0,0,False
-2026-SX-R04,2026,SX,4,250SX-East,tony-usko,Tony Usko,KTM,Usko Racing,0,0,92,-25,0,0,0,0,0,False
+2026-SX-R04,2026,SX,4,250SX-East,tony-usko,Tony Usko,KTM,,0,0,92,-25,0,0,0,0,0,False
 2026-SX-R04,2026,SX,4,250SX-East,trevor-hazlett,Trevor Hazlett,Kawasaki,Hazlett Racing,0,0,93,-25,0,0,0,0,0,False
 2026-SX-R04,2026,SX,4,250SX-East,valentin-guillod,Valentin Guillod,Yamaha,Gizmo Racing Yamaha,0,0,94,-25,0,0,0,0,0,False
 2026-SX-R04,2026,SX,4,250SX-East,vinny-luhovey,Vinny Luhovey,Kawasaki,Mosites Motorsports,0,0,95,-25,0,0,0,0,0,False
@@ -6571,7 +6571,7 @@ event_id,season,series,round_number,championship_division,rider_id,rider_name,oe
 2026-SX-R07,2026,SX,7,250SX-East,blake-davies,Blake Davies,Husqvarna,AVL Racing Team,0,0,46,-25,0,0,0,0,0,False
 2026-SX-R07,2026,SX,7,250SX-East,brandon-pederson,Brandon Pederson,Kawasaki,Brandon Pederson,0,0,47,-25,0,0,0,0,0,False
 2026-SX-R07,2026,SX,7,250SX-East,brayden-ehlermann,Brayden Ehlermann,GASGAS,Wildcat Race Team,0,0,48,-25,0,0,0,0,0,False
-2026-SX-R07,2026,SX,7,250SX-East,brian-saunier,Brian Saunier,KTM,Brian Saunier Racing,0,0,49,-25,0,0,0,0,0,False
+2026-SX-R07,2026,SX,7,250SX-East,brian-saunier,Brian Saunier,KTM,,0,0,49,-25,0,0,0,0,0,False
 2026-SX-R07,2026,SX,7,250SX-East,cj-benard,CJ Benard,Yamaha,Gizmo Racing Yamaha,0,0,50,-25,0,0,0,0,0,False
 2026-SX-R07,2026,SX,7,250SX-East,carter-malcolm,Carter Malcolm,Yamaha,Malcolm Racing,0,0,51,-25,0,0,0,0,0,False
 2026-SX-R07,2026,SX,7,250SX-East,casey-cochran,Casey Cochran,Husqvarna,Rockstar Energy Husqvarna,0,0,52,-25,0,0,0,0,0,False
@@ -6614,7 +6614,7 @@ event_id,season,series,round_number,championship_division,rider_id,rider_name,oe
 2026-SX-R07,2026,SX,7,250SX-East,ryder-floyd,Ryder Floyd,Honda,Ti Lube Honda,0,0,89,-25,0,0,0,0,0,False
 2026-SX-R07,2026,SX,7,250SX-East,scotty-wennerstrom,Scotty Wennerstrom,KTM,"Cardinal Revenue Solutions, NRX Motorsports, Galaxy Cloaking, Turn One Powersports KTM",0,0,90,-25,0,0,0,0,0,False
 2026-SX-R07,2026,SX,7,250SX-East,slade-varola,Slade Varola,Yamaha,Next Level Racing,0,0,91,-25,0,0,0,0,0,False
-2026-SX-R07,2026,SX,7,250SX-East,tony-usko,Tony Usko,KTM,Usko Racing,0,0,92,-25,0,0,0,0,0,False
+2026-SX-R07,2026,SX,7,250SX-East,tony-usko,Tony Usko,KTM,,0,0,92,-25,0,0,0,0,0,False
 2026-SX-R07,2026,SX,7,250SX-East,trevor-hazlett,Trevor Hazlett,Kawasaki,Hazlett Racing,0,0,93,-25,0,0,0,0,0,False
 2026-SX-R07,2026,SX,7,250SX-East,valentin-guillod,Valentin Guillod,Yamaha,Gizmo Racing Yamaha,0,0,94,-25,0,0,0,0,0,False
 2026-SX-R07,2026,SX,7,250SX-East,vinny-luhovey,Vinny Luhovey,Kawasaki,Mosites Motorsports,0,0,95,-25,0,0,0,0,0,False
@@ -6672,7 +6672,7 @@ event_id,season,series,round_number,championship_division,rider_id,rider_name,oe
 2026-SX-R08,2026,SX,8,250SX-East,blake-davies,Blake Davies,Husqvarna,AVL Racing Team,0,0,52,-45,0,0,0,0,0,False
 2026-SX-R08,2026,SX,8,250SX-East,brandon-pederson,Brandon Pederson,Kawasaki,Brandon Pederson,0,0,53,-45,0,0,0,0,0,False
 2026-SX-R08,2026,SX,8,250SX-East,brayden-ehlermann,Brayden Ehlermann,GASGAS,Wildcat Race Team,0,0,54,-45,0,0,0,0,0,False
-2026-SX-R08,2026,SX,8,250SX-East,brian-saunier,Brian Saunier,KTM,Brian Saunier Racing,0,0,55,-45,0,0,0,0,0,False
+2026-SX-R08,2026,SX,8,250SX-East,brian-saunier,Brian Saunier,KTM,,0,0,55,-45,0,0,0,0,0,False
 2026-SX-R08,2026,SX,8,250SX-East,cj-benard,CJ Benard,Yamaha,Gizmo Racing Yamaha,0,0,56,-45,0,0,0,0,0,False
 2026-SX-R08,2026,SX,8,250SX-East,carter-malcolm,Carter Malcolm,Yamaha,Malcolm Racing,0,0,57,-45,0,0,0,0,0,False
 2026-SX-R08,2026,SX,8,250SX-East,casey-cochran,Casey Cochran,Husqvarna,Rockstar Energy Husqvarna,0,0,58,-45,0,0,0,0,0,False
@@ -6710,7 +6710,7 @@ event_id,season,series,round_number,championship_division,rider_id,rider_name,oe
 2026-SX-R08,2026,SX,8,250SX-East,ryder-floyd,Ryder Floyd,Honda,Ti Lube Honda,0,0,90,-45,0,0,0,0,0,False
 2026-SX-R08,2026,SX,8,250SX-East,scotty-wennerstrom,Scotty Wennerstrom,KTM,"Cardinal Revenue Solutions, NRX Motorsports, Galaxy Cloaking, Turn One Powersports KTM",0,0,91,-45,0,0,0,0,0,False
 2026-SX-R08,2026,SX,8,250SX-East,slade-varola,Slade Varola,Yamaha,Next Level Racing,0,0,92,-45,0,0,0,0,0,False
-2026-SX-R08,2026,SX,8,250SX-East,tony-usko,Tony Usko,KTM,Usko Racing,0,0,93,-45,0,0,0,0,0,False
+2026-SX-R08,2026,SX,8,250SX-East,tony-usko,Tony Usko,KTM,,0,0,93,-45,0,0,0,0,0,False
 2026-SX-R08,2026,SX,8,250SX-East,trevor-hazlett,Trevor Hazlett,Kawasaki,Hazlett Racing,0,0,94,-45,0,0,0,0,0,False
 2026-SX-R08,2026,SX,8,250SX-East,vinny-luhovey,Vinny Luhovey,Kawasaki,Mosites Motorsports,0,0,95,-45,0,0,0,0,0,False
 2026-SX-R09,2026,SX,9,250SX-East,cole-davies,Cole Davies,Yamaha,Monster Energy Star Racing Yamaha,25,64,1,0,1,2,3,3,0,False
@@ -6769,7 +6769,7 @@ event_id,season,series,round_number,championship_division,rider_id,rider_name,oe
 2026-SX-R09,2026,SX,9,250SX-East,blake-davies,Blake Davies,Husqvarna,AVL Racing Team,0,0,54,-64,0,0,0,0,0,False
 2026-SX-R09,2026,SX,9,250SX-East,brandon-pederson,Brandon Pederson,Kawasaki,Brandon Pederson,0,0,55,-64,0,0,0,0,0,False
 2026-SX-R09,2026,SX,9,250SX-East,brayden-ehlermann,Brayden Ehlermann,GASGAS,Wildcat Race Team,0,0,56,-64,0,0,0,0,0,False
-2026-SX-R09,2026,SX,9,250SX-East,brian-saunier,Brian Saunier,KTM,Brian Saunier Racing,0,0,57,-64,0,0,0,0,0,False
+2026-SX-R09,2026,SX,9,250SX-East,brian-saunier,Brian Saunier,KTM,,0,0,57,-64,0,0,0,0,0,False
 2026-SX-R09,2026,SX,9,250SX-East,carter-malcolm,Carter Malcolm,Yamaha,Malcolm Racing,0,0,58,-64,0,0,0,0,0,False
 2026-SX-R09,2026,SX,9,250SX-East,casey-cochran,Casey Cochran,Husqvarna,Rockstar Energy Husqvarna,0,0,59,-64,0,0,0,0,0,False
 2026-SX-R09,2026,SX,9,250SX-East,charles-tolleson-iv,Charles Tolleson IV,GASGAS,Charlie Ts Crawfish & Seafood,0,0,60,-64,0,0,0,0,0,False
@@ -6805,7 +6805,7 @@ event_id,season,series,round_number,championship_division,rider_id,rider_name,oe
 2026-SX-R09,2026,SX,9,250SX-East,ryder-floyd,Ryder Floyd,Honda,Ti Lube Honda,0,0,90,-64,0,0,0,0,0,False
 2026-SX-R09,2026,SX,9,250SX-East,scotty-wennerstrom,Scotty Wennerstrom,KTM,"Cardinal Revenue Solutions, NRX Motorsports, Galaxy Cloaking, Turn One Powersports KTM",0,0,91,-64,0,0,0,0,0,False
 2026-SX-R09,2026,SX,9,250SX-East,slade-varola,Slade Varola,Yamaha,Next Level Racing,0,0,92,-64,0,0,0,0,0,False
-2026-SX-R09,2026,SX,9,250SX-East,tony-usko,Tony Usko,KTM,Usko Racing,0,0,93,-64,0,0,0,0,0,False
+2026-SX-R09,2026,SX,9,250SX-East,tony-usko,Tony Usko,KTM,,0,0,93,-64,0,0,0,0,0,False
 2026-SX-R09,2026,SX,9,250SX-East,trevor-hazlett,Trevor Hazlett,Kawasaki,Hazlett Racing,0,0,94,-64,0,0,0,0,0,False
 2026-SX-R09,2026,SX,9,250SX-East,vinny-luhovey,Vinny Luhovey,Kawasaki,Mosites Motorsports,0,0,95,-64,0,0,0,0,0,False
 2026-SX-R11,2026,SX,11,250SX-East,cole-davies,Cole Davies,Yamaha,Monster Energy Star Racing Yamaha,25,89,1,0,2,3,4,4,0,False
@@ -6867,7 +6867,7 @@ event_id,season,series,round_number,championship_division,rider_id,rider_name,oe
 2026-SX-R11,2026,SX,11,250SX-East,blake-davies,Blake Davies,Husqvarna,AVL Racing Team,0,0,57,-89,0,0,0,0,0,False
 2026-SX-R11,2026,SX,11,250SX-East,brandon-pederson,Brandon Pederson,Kawasaki,Brandon Pederson,0,0,58,-89,0,0,0,0,0,False
 2026-SX-R11,2026,SX,11,250SX-East,brayden-ehlermann,Brayden Ehlermann,GASGAS,Wildcat Race Team,0,0,59,-89,0,0,0,0,0,False
-2026-SX-R11,2026,SX,11,250SX-East,brian-saunier,Brian Saunier,KTM,Brian Saunier Racing,0,0,60,-89,0,0,0,0,0,False
+2026-SX-R11,2026,SX,11,250SX-East,brian-saunier,Brian Saunier,KTM,,0,0,60,-89,0,0,0,0,0,False
 2026-SX-R11,2026,SX,11,250SX-East,carter-malcolm,Carter Malcolm,Yamaha,Malcolm Racing,0,0,61,-89,0,0,0,0,0,False
 2026-SX-R11,2026,SX,11,250SX-East,charles-tolleson-iv,Charles Tolleson IV,GASGAS,Charlie Ts Crawfish & Seafood,0,0,62,-89,0,0,0,0,0,False
 2026-SX-R11,2026,SX,11,250SX-East,colby-copp,Colby Copp,Honda,Next Level Redline Oil Hammer Nutrition,0,0,63,-89,0,0,0,0,0,False
@@ -6900,7 +6900,7 @@ event_id,season,series,round_number,championship_division,rider_id,rider_name,oe
 2026-SX-R11,2026,SX,11,250SX-East,ryder-floyd,Ryder Floyd,Honda,Ti Lube Honda,0,0,90,-89,0,0,0,0,0,False
 2026-SX-R11,2026,SX,11,250SX-East,scotty-wennerstrom,Scotty Wennerstrom,KTM,"Cardinal Revenue Solutions, NRX Motorsports, Galaxy Cloaking, Turn One Powersports KTM",0,0,91,-89,0,0,0,0,0,False
 2026-SX-R11,2026,SX,11,250SX-East,slade-varola,Slade Varola,Yamaha,Next Level Racing,0,0,92,-89,0,0,0,0,0,False
-2026-SX-R11,2026,SX,11,250SX-East,tony-usko,Tony Usko,KTM,Usko Racing,0,0,93,-89,0,0,0,0,0,False
+2026-SX-R11,2026,SX,11,250SX-East,tony-usko,Tony Usko,KTM,,0,0,93,-89,0,0,0,0,0,False
 2026-SX-R11,2026,SX,11,250SX-East,trevor-hazlett,Trevor Hazlett,Kawasaki,Hazlett Racing,0,0,94,-89,0,0,0,0,0,False
 2026-SX-R11,2026,SX,11,250SX-East,vinny-luhovey,Vinny Luhovey,Kawasaki,Mosites Motorsports,0,0,95,-89,0,0,0,0,0,False
 2026-SX-R13,2026,SX,13,250SX-East,cole-davies,Cole Davies,Yamaha,Monster Energy Star Racing Yamaha,25,114,1,0,3,4,5,5,0,False
@@ -6965,7 +6965,7 @@ event_id,season,series,round_number,championship_division,rider_id,rider_name,oe
 2026-SX-R13,2026,SX,13,250SX-East,blake-davies,Blake Davies,Husqvarna,AVL Racing Team,0,0,60,-114,0,0,0,0,0,False
 2026-SX-R13,2026,SX,13,250SX-East,brandon-pederson,Brandon Pederson,Kawasaki,Brandon Pederson,0,0,61,-114,0,0,0,0,0,False
 2026-SX-R13,2026,SX,13,250SX-East,brayden-ehlermann,Brayden Ehlermann,GASGAS,Wildcat Race Team,0,0,62,-114,0,0,0,0,0,False
-2026-SX-R13,2026,SX,13,250SX-East,brian-saunier,Brian Saunier,KTM,Brian Saunier Racing,0,0,63,-114,0,0,0,0,0,False
+2026-SX-R13,2026,SX,13,250SX-East,brian-saunier,Brian Saunier,KTM,,0,0,63,-114,0,0,0,0,0,False
 2026-SX-R13,2026,SX,13,250SX-East,carter-malcolm,Carter Malcolm,Yamaha,Malcolm Racing,0,0,64,-114,0,0,0,0,0,False
 2026-SX-R13,2026,SX,13,250SX-East,charles-tolleson-iv,Charles Tolleson IV,GASGAS,Charlie Ts Crawfish & Seafood,0,0,65,-114,0,0,0,0,0,False
 2026-SX-R13,2026,SX,13,250SX-East,colby-copp,Colby Copp,Honda,Next Level Redline Oil Hammer Nutrition,0,0,66,-114,0,0,0,0,0,False
@@ -6995,7 +6995,7 @@ event_id,season,series,round_number,championship_division,rider_id,rider_name,oe
 2026-SX-R13,2026,SX,13,250SX-East,russell-buccheri,Russell Buccheri,KTM,3D Racing KTM,0,0,90,-114,0,0,0,0,0,False
 2026-SX-R13,2026,SX,13,250SX-East,scotty-wennerstrom,Scotty Wennerstrom,KTM,"Cardinal Revenue Solutions, NRX Motorsports, Galaxy Cloaking, Turn One Powersports KTM",0,0,91,-114,0,0,0,0,0,False
 2026-SX-R13,2026,SX,13,250SX-East,slade-varola,Slade Varola,Yamaha,Next Level Racing,0,0,92,-114,0,0,0,0,0,False
-2026-SX-R13,2026,SX,13,250SX-East,tony-usko,Tony Usko,KTM,Usko Racing,0,0,93,-114,0,0,0,0,0,False
+2026-SX-R13,2026,SX,13,250SX-East,tony-usko,Tony Usko,KTM,,0,0,93,-114,0,0,0,0,0,False
 2026-SX-R13,2026,SX,13,250SX-East,trevor-hazlett,Trevor Hazlett,Kawasaki,Hazlett Racing,0,0,94,-114,0,0,0,0,0,False
 2026-SX-R13,2026,SX,13,250SX-East,vinny-luhovey,Vinny Luhovey,Kawasaki,Mosites Motorsports,0,0,95,-114,0,0,0,0,0,False
 2026-SX-R14,2026,SX,14,250SX-East,cole-davies,Cole Davies,Yamaha,Monster Energy Star Racing Yamaha,20,134,1,0,3,5,6,6,0,False
@@ -7061,7 +7061,7 @@ event_id,season,series,round_number,championship_division,rider_id,rider_name,oe
 2026-SX-R14,2026,SX,14,250SX-East,blake-davies,Blake Davies,Husqvarna,AVL Racing Team,0,0,61,-134,0,0,0,0,0,False
 2026-SX-R14,2026,SX,14,250SX-East,brandon-pederson,Brandon Pederson,Kawasaki,Brandon Pederson,0,0,62,-134,0,0,0,0,0,False
 2026-SX-R14,2026,SX,14,250SX-East,brayden-ehlermann,Brayden Ehlermann,GASGAS,Wildcat Race Team,0,0,63,-134,0,0,0,0,0,False
-2026-SX-R14,2026,SX,14,250SX-East,brian-saunier,Brian Saunier,KTM,Brian Saunier Racing,0,0,64,-134,0,0,0,0,0,False
+2026-SX-R14,2026,SX,14,250SX-East,brian-saunier,Brian Saunier,KTM,,0,0,64,-134,0,0,0,0,0,False
 2026-SX-R14,2026,SX,14,250SX-East,carter-malcolm,Carter Malcolm,Yamaha,Malcolm Racing,0,0,65,-134,0,0,0,0,0,False
 2026-SX-R14,2026,SX,14,250SX-East,charles-tolleson-iv,Charles Tolleson IV,GASGAS,Charlie Ts Crawfish & Seafood,0,0,66,-134,0,0,0,0,0,False
 2026-SX-R14,2026,SX,14,250SX-East,colby-copp,Colby Copp,Honda,Next Level Redline Oil Hammer Nutrition,0,0,67,-134,0,0,0,0,0,False
@@ -7090,7 +7090,7 @@ event_id,season,series,round_number,championship_division,rider_id,rider_name,oe
 2026-SX-R14,2026,SX,14,250SX-East,russell-buccheri,Russell Buccheri,KTM,3D Racing KTM,0,0,90,-134,0,0,0,0,0,False
 2026-SX-R14,2026,SX,14,250SX-East,scotty-wennerstrom,Scotty Wennerstrom,KTM,"Cardinal Revenue Solutions, NRX Motorsports, Galaxy Cloaking, Turn One Powersports KTM",0,0,91,-134,0,0,0,0,0,False
 2026-SX-R14,2026,SX,14,250SX-East,slade-varola,Slade Varola,Yamaha,Next Level Racing,0,0,92,-134,0,0,0,0,0,False
-2026-SX-R14,2026,SX,14,250SX-East,tony-usko,Tony Usko,KTM,Usko Racing,0,0,93,-134,0,0,0,0,0,False
+2026-SX-R14,2026,SX,14,250SX-East,tony-usko,Tony Usko,KTM,,0,0,93,-134,0,0,0,0,0,False
 2026-SX-R14,2026,SX,14,250SX-East,trevor-hazlett,Trevor Hazlett,Kawasaki,Hazlett Racing,0,0,94,-134,0,0,0,0,0,False
 2026-SX-R14,2026,SX,14,250SX-East,vinny-luhovey,Vinny Luhovey,Kawasaki,Mosites Motorsports,0,0,95,-134,0,0,0,0,0,False
 2026-SX-R15,2026,SX,15,250SX-East,cole-davies,Cole Davies,Yamaha,Monster Energy Star Racing Yamaha,25,159,1,0,4,6,7,7,0,False
@@ -7159,7 +7159,7 @@ event_id,season,series,round_number,championship_division,rider_id,rider_name,oe
 2026-SX-R15,2026,SX,15,250SX-East,blake-davies,Blake Davies,Husqvarna,AVL Racing Team,0,0,64,-159,0,0,0,0,0,False
 2026-SX-R15,2026,SX,15,250SX-East,brandon-pederson,Brandon Pederson,Kawasaki,Brandon Pederson,0,0,65,-159,0,0,0,0,0,False
 2026-SX-R15,2026,SX,15,250SX-East,brayden-ehlermann,Brayden Ehlermann,GASGAS,Wildcat Race Team,0,0,66,-159,0,0,0,0,0,False
-2026-SX-R15,2026,SX,15,250SX-East,brian-saunier,Brian Saunier,KTM,Brian Saunier Racing,0,0,67,-159,0,0,0,0,0,False
+2026-SX-R15,2026,SX,15,250SX-East,brian-saunier,Brian Saunier,KTM,,0,0,67,-159,0,0,0,0,0,False
 2026-SX-R15,2026,SX,15,250SX-East,carter-malcolm,Carter Malcolm,Yamaha,Malcolm Racing,0,0,68,-159,0,0,0,0,0,False
 2026-SX-R15,2026,SX,15,250SX-East,charles-tolleson-iv,Charles Tolleson IV,GASGAS,Charlie Ts Crawfish & Seafood,0,0,69,-159,0,0,0,0,0,False
 2026-SX-R15,2026,SX,15,250SX-East,colby-copp,Colby Copp,Honda,Next Level Redline Oil Hammer Nutrition,0,0,70,-159,0,0,0,0,0,False
@@ -7185,7 +7185,7 @@ event_id,season,series,round_number,championship_division,rider_id,rider_name,oe
 2026-SX-R15,2026,SX,15,250SX-East,ronnie-orres,Ronnie Orres,Honda,Lasting Impressions CG llc.,0,0,90,-159,0,0,0,0,0,False
 2026-SX-R15,2026,SX,15,250SX-East,scotty-wennerstrom,Scotty Wennerstrom,KTM,"Cardinal Revenue Solutions, NRX Motorsports, Galaxy Cloaking, Turn One Powersports KTM",0,0,91,-159,0,0,0,0,0,False
 2026-SX-R15,2026,SX,15,250SX-East,slade-varola,Slade Varola,Yamaha,Next Level Racing,0,0,92,-159,0,0,0,0,0,False
-2026-SX-R15,2026,SX,15,250SX-East,tony-usko,Tony Usko,KTM,Usko Racing,0,0,93,-159,0,0,0,0,0,False
+2026-SX-R15,2026,SX,15,250SX-East,tony-usko,Tony Usko,KTM,,0,0,93,-159,0,0,0,0,0,False
 2026-SX-R15,2026,SX,15,250SX-East,trevor-hazlett,Trevor Hazlett,Kawasaki,Hazlett Racing,0,0,94,-159,0,0,0,0,0,False
 2026-SX-R15,2026,SX,15,250SX-East,vinny-luhovey,Vinny Luhovey,Kawasaki,Mosites Motorsports,0,0,95,-159,0,0,0,0,0,False
 2026-SX-R01,2026,SX,1,250SX-West,max-anstie,Max Anstie,Yamaha,Monster Energy Star Racing Yamaha,25,25,1,0,1,1,1,1,0,False
@@ -7712,7 +7712,7 @@ event_id,season,series,round_number,championship_division,rider_id,rider_name,oe
 2026-SX-R01,2026,SX,1,450SX,scott-meshey,Scott Meshey,Husqvarna,McGinley Clinic Privateer Support Program,0,0,54,-25,0,0,0,0,0,False
 2026-SX-R01,2026,SX,1,450SX,scotty-wennerstrom,Scotty Wennerstrom,KTM,"Cardinal Revenue Solutions, NRX Motorsports, Galaxy Cloaking, Turn One Powersports KTM",0,0,55,-25,0,0,0,0,0,False
 2026-SX-R01,2026,SX,1,450SX,tristan-lane,Tristan Lane,Yamaha,The McGinley Clinic Privateer Support Program,0,0,56,-25,0,0,0,0,0,False
-2026-SX-R01,2026,SX,1,450SX,ty-masterpool,Ty Masterpool,Yamaha,Gizmo Racing Yamaha,0,0,57,-25,0,0,0,0,0,False
+2026-SX-R01,2026,SX,1,450SX,ty-masterpool,Ty Masterpool,Yamaha,,0,0,57,-25,0,0,0,0,0,False
 2026-SX-R01,2026,SX,1,450SX,vinny-luhovey,Vinny Luhovey,Kawasaki,Mosites Motorsports,0,0,58,-25,0,0,0,0,0,False
 2026-SX-R01,2026,SX,1,450SX,zack-williams,Zack Williams,Honda,The McGinley Clinic Privateer Support Program,0,0,59,-25,0,0,0,0,0,False
 2026-SX-R02,2026,SX,2,450SX,eli-tomac,Eli Tomac,KTM,Red Bull KTM Factory Racing,25,50,1,0,2,2,2,2,0,False
@@ -7771,7 +7771,7 @@ event_id,season,series,round_number,championship_division,rider_id,rider_name,oe
 2026-SX-R02,2026,SX,2,450SX,scott-meshey,Scott Meshey,Husqvarna,McGinley Clinic Privateer Support Program,0,0,54,-50,0,0,0,0,0,False
 2026-SX-R02,2026,SX,2,450SX,scotty-wennerstrom,Scotty Wennerstrom,KTM,"Cardinal Revenue Solutions, NRX Motorsports, Galaxy Cloaking, Turn One Powersports KTM",0,0,55,-50,0,0,0,0,0,False
 2026-SX-R02,2026,SX,2,450SX,tristan-lane,Tristan Lane,Yamaha,The McGinley Clinic Privateer Support Program,0,0,56,-50,0,0,0,0,0,False
-2026-SX-R02,2026,SX,2,450SX,ty-masterpool,Ty Masterpool,Yamaha,Gizmo Racing Yamaha,0,0,57,-50,0,0,0,0,0,False
+2026-SX-R02,2026,SX,2,450SX,ty-masterpool,Ty Masterpool,Yamaha,,0,0,57,-50,0,0,0,0,0,False
 2026-SX-R02,2026,SX,2,450SX,vinny-luhovey,Vinny Luhovey,Kawasaki,Mosites Motorsports,0,0,58,-50,0,0,0,0,0,False
 2026-SX-R02,2026,SX,2,450SX,zack-williams,Zack Williams,Honda,The McGinley Clinic Privateer Support Program,0,0,59,-50,0,0,0,0,0,False
 2026-SX-R03,2026,SX,3,450SX,eli-tomac,Eli Tomac,KTM,Red Bull KTM Factory Racing,20,70,1,0,2,3,3,3,0,False
@@ -7830,12 +7830,12 @@ event_id,season,series,round_number,championship_division,rider_id,rider_name,oe
 2026-SX-R03,2026,SX,3,450SX,scott-meshey,Scott Meshey,Husqvarna,McGinley Clinic Privateer Support Program,0,0,54,-70,0,0,0,0,0,False
 2026-SX-R03,2026,SX,3,450SX,scotty-wennerstrom,Scotty Wennerstrom,KTM,"Cardinal Revenue Solutions, NRX Motorsports, Galaxy Cloaking, Turn One Powersports KTM",0,0,55,-70,0,0,0,0,0,False
 2026-SX-R03,2026,SX,3,450SX,tristan-lane,Tristan Lane,Yamaha,The McGinley Clinic Privateer Support Program,0,0,56,-70,0,0,0,0,0,False
-2026-SX-R03,2026,SX,3,450SX,ty-masterpool,Ty Masterpool,Yamaha,Gizmo Racing Yamaha,0,0,57,-70,0,0,0,0,0,False
+2026-SX-R03,2026,SX,3,450SX,ty-masterpool,Ty Masterpool,Yamaha,,0,0,57,-70,0,0,0,0,0,False
 2026-SX-R03,2026,SX,3,450SX,vinny-luhovey,Vinny Luhovey,Kawasaki,Mosites Motorsports,0,0,58,-70,0,0,0,0,0,False
 2026-SX-R03,2026,SX,3,450SX,zack-williams,Zack Williams,Honda,The McGinley Clinic Privateer Support Program,0,0,59,-70,0,0,0,0,0,False
 2026-SX-R04,2026,SX,4,450SX,eli-tomac,Eli Tomac,KTM,Red Bull KTM Factory Racing,18,88,1,0,2,3,4,4,0,False
 2026-SX-R04,2026,SX,4,450SX,hunter-lawrence,Hunter Lawrence,Honda,Honda HRC Progressive,22,84,2,-4,0,3,4,4,0,False
-2026-SX-R04,2026,SX,4,450SX,ken-roczen,Ken Roczen,Suzuki,Progressive Insurance / Cycle Gear / Ecstar Suzuki,20,76,3,-12,0,3,3,4,0,False
+2026-SX-R04,2026,SX,4,450SX,ken-roczen,Ken Roczen,Suzuki,Progressive Insurance Cycle Gear Suzuki,20,76,3,-12,0,3,3,4,0,False
 2026-SX-R04,2026,SX,4,450SX,chase-sexton,Chase Sexton,Kawasaki,Monster Energy Kawasaki,17,74,4,-14,1,1,3,4,0,False
 2026-SX-R04,2026,SX,4,450SX,cooper-webb,Cooper Webb,Yamaha,Monster Energy Star Racing Yamaha,25,71,5,-17,1,1,2,4,0,False
 2026-SX-R04,2026,SX,4,450SX,jason-anderson,Jason Anderson,Suzuki,Twisted Tea Suzuki presented by Progressive Insurance,16,62,6,-26,0,0,2,3,0,False
@@ -7889,7 +7889,7 @@ event_id,season,series,round_number,championship_division,rider_id,rider_name,oe
 2026-SX-R04,2026,SX,4,450SX,preston-taylor,Preston Taylor,Kawasaki,Yankton Motorsports,0,0,54,-88,0,0,0,0,0,False
 2026-SX-R04,2026,SX,4,450SX,scott-meshey,Scott Meshey,Husqvarna,McGinley Clinic Privateer Support Program,0,0,55,-88,0,0,0,0,0,False
 2026-SX-R04,2026,SX,4,450SX,scotty-wennerstrom,Scotty Wennerstrom,KTM,"Cardinal Revenue Solutions, NRX Motorsports, Galaxy Cloaking, Turn One Powersports KTM",0,0,56,-88,0,0,0,0,0,False
-2026-SX-R04,2026,SX,4,450SX,ty-masterpool,Ty Masterpool,Yamaha,Gizmo Racing Yamaha,0,0,57,-88,0,0,0,0,0,False
+2026-SX-R04,2026,SX,4,450SX,ty-masterpool,Ty Masterpool,Yamaha,,0,0,57,-88,0,0,0,0,0,False
 2026-SX-R04,2026,SX,4,450SX,vinny-luhovey,Vinny Luhovey,Kawasaki,Mosites Motorsports,0,0,58,-88,0,0,0,0,0,False
 2026-SX-R04,2026,SX,4,450SX,zack-williams,Zack Williams,Honda,The McGinley Clinic Privateer Support Program,0,0,59,-88,0,0,0,0,0,False
 2026-SX-R05,2026,SX,5,450SX,hunter-lawrence,Hunter Lawrence,Honda,Honda HRC Progressive,22,106,1,0,0,4,5,5,0,False
@@ -7948,7 +7948,7 @@ event_id,season,series,round_number,championship_division,rider_id,rider_name,oe
 2026-SX-R05,2026,SX,5,450SX,preston-taylor,Preston Taylor,Kawasaki,Yankton Motorsports,0,0,54,-106,0,0,0,0,0,False
 2026-SX-R05,2026,SX,5,450SX,scott-meshey,Scott Meshey,Husqvarna,McGinley Clinic Privateer Support Program,0,0,55,-106,0,0,0,0,0,False
 2026-SX-R05,2026,SX,5,450SX,scotty-wennerstrom,Scotty Wennerstrom,KTM,"Cardinal Revenue Solutions, NRX Motorsports, Galaxy Cloaking, Turn One Powersports KTM",0,0,56,-106,0,0,0,0,0,False
-2026-SX-R05,2026,SX,5,450SX,ty-masterpool,Ty Masterpool,Yamaha,Gizmo Racing Yamaha,0,0,57,-106,0,0,0,0,0,False
+2026-SX-R05,2026,SX,5,450SX,ty-masterpool,Ty Masterpool,Yamaha,,0,0,57,-106,0,0,0,0,0,False
 2026-SX-R05,2026,SX,5,450SX,vinny-luhovey,Vinny Luhovey,Kawasaki,Mosites Motorsports,0,0,58,-106,0,0,0,0,0,False
 2026-SX-R05,2026,SX,5,450SX,zack-williams,Zack Williams,Honda,The McGinley Clinic Privateer Support Program,0,0,59,-106,0,0,0,0,0,False
 2026-SX-R06,2026,SX,6,450SX,hunter-lawrence,Hunter Lawrence,Honda,Honda HRC Progressive,18,124,1,0,0,4,6,6,0,False
