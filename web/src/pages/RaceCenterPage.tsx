@@ -24,6 +24,8 @@ import {
   getCachedSeasonResults,
   loadEventTelemetry,
 } from "../data/loader";
+import { PreSeasonEmptyState } from "../components/preseason/PreSeasonEmptyState";
+import { PRESEASON_SEASON } from "../data/preseason2027";
 import { canonicalCityKey } from "../data/stadiums";
 import type { Division, EventRow, EventTelemetryBundle, LineupRow, ResultRow, SessionRow } from "../data/types";
 
@@ -434,6 +436,10 @@ export function RaceCenterPage() {
       ],
     };
   }, [sessResults, ct]);
+
+  if (season === PRESEASON_SEASON) {
+    return <PreSeasonEmptyState feature="2027 Race Center" />;
+  }
 
   return (
     <div>

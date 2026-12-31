@@ -18,6 +18,8 @@ import { OemBadge } from "../components/identity/OemBadge";
 import { TickMeter } from "../components/identity/TickMeter";
 import { oemColorVar, shortLastName } from "../components/overview/overviewUtils";
 import { useChartTheme } from "../components/useChartTheme";
+import { PreSeasonEmptyState } from "../components/preseason/PreSeasonEmptyState";
+import { PRESEASON_SEASON } from "../data/preseason2027";
 import { getCachedEventTelemetry, getCachedSeasonResults, loadEventTelemetry } from "../data/loader";
 import type { Division, EventTelemetryBundle, ResultRow, SessionRow } from "../data/types";
 import {
@@ -594,6 +596,10 @@ export function TelemetryPage() {
     if (mode === "top5") setSelectedRiders(sessRes.slice(0, 5).map((r) => r.rider_id));
     if (mode === "clear") setSelectedRiders([]);
   };
+
+  if (season === PRESEASON_SEASON) {
+    return <PreSeasonEmptyState feature="2027 Lap Telemetry" />;
+  }
 
   return (
     <div>

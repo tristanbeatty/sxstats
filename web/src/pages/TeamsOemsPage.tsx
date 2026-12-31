@@ -18,6 +18,13 @@ import { OemBadge } from "../components/identity/OemBadge";
 import { TickMeter } from "../components/identity/TickMeter";
 import { oemColorVar, shortLastName } from "../components/overview/overviewUtils";
 import { useChartTheme } from "../components/useChartTheme";
+import { Pill } from "../components/Primitives";
+import {
+  PRESEASON_ROSTER_2027,
+  PRESEASON_SEASON,
+  formatMoveBadge,
+  type PreSeasonDivision,
+} from "../data/preseason2027";
 import {
   getCachedSeasonAnalytics,
   getCachedSeasonResults,
@@ -47,8 +54,14 @@ export function TeamsOemsPage() {
   );
   const [loading, setLoading] = useState(() => !getCachedSeasonAnalytics(season));
   const [tab, setTab] = useState<"oems" | "teams" | "q2m" | "sectors">("oems");
+  const [preDiv, setPreDiv] = useState<"ALL" | PreSeasonDivision>("ALL");
+  const [preOem, setPreOem] = useState<string>("ALL");
 
   useEffect(() => {
+    if (season === PRESEASON_SEASON) {
+      setLoading(false);
+      return;
+    }
     let active = true;
     const cached = getCachedSeasonAnalytics(season);
     if (cached) {
@@ -326,6 +339,135 @@ export function TeamsOemsPage() {
     ],
     [],
   );
+
+  if (season === PRESEASON_SEASON) {
+    const preOems = ["ALL", ...Array.from(new Set(PRESEASON_ROSTER_2027.map((r) => r.oem))).sort()];
+    const preFiltered = PRESEASON_ROSTER_2027.filter((r) => {
+      if (preDiv !== "ALL" && r.division !== preDiv) return false;
+      if (preOem !== "ALL" && r.oem !== preOem) return false;
+      return true;
+    });
+    const groupedOems = Array.from(new Set(preFiltered.map((r) => r.oem)))
+      .sort()
+      .map((oem) => {
+        const list = preFiltered.filter((r) => r.oem === oem);
+        return {
+          oem,
+          riders: list,
+          c450: list.filter((r) => r.division === "450SX").length,
+          c250: list.filter((r) => r.division !== "450SX").length,
+          moves: list.filter((r) => r.move_type !== "stay").length,
+        };
+      })
+      .sort((a, b) => b.riders.length - a.riders.length);
+
+    return (
+      <div className="space-y-5">
+        <PageHeader subtitle="2027 pre-season manufacturer programs, new teams, and tracked bike changes" />
+        <div className="sx-card flex flex-wrap items-center justify-between gap-3 px-5 py-4">
+          <div className="flex flex-wrap gap-1.5">
+            {(
+              [
+                { id: "ALL", label: "All" },
+                { id: "450SX", label: "450SX" },
+                { id: "250SX-East", label: "250E" },
+                { id: "250SX-West", label: "250W" },
+                { id: "250SX-TBD", label: "250 TBD" },
+              ] as const
+            ).map((d) => {
+              const active = preDiv === d.id;
+              return (
+                <button
+                  key={d.id}
+                  type="button"
+                  onClick={() => setPreDiv(d.id)}
+                  className="cursor-pointer rounded-full px-3 py-1 text-[11.5px] font-semibold"
+                  style={{
+                    background: active ? "var(--sx-pill-active-bg)" : "var(--sx-well)",
+                    color: active ? "var(--sx-pill-active-ink)" : "var(--sx-ink-2)",
+                  }}
+                >
+                  {d.label}
+                </button>
+              );
+            })}
+          </div>
+          <select
+            value={preOem}
+            onChange={(e) => setPreOem(e.target.value)}
+            className="sx-field px-3 py-1.5 text-[12px] font-medium"
+            aria-label="Filter manufacturers"
+          >
+            {preOems.map((o) => (
+              <option key={o} value={o}>
+                {o === "ALL" ? "All OEMs" : o}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          {groupedOems.map((grp) => (
+            <section key={grp.oem} className="sx-card relative overflow-hidden p-5">
+              <span
+                aria-hidden="true"
+                className="absolute inset-x-0 top-0 h-[3px]"
+                style={{ background: oemColorVar(grp.oem) }}
+              />
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <OemBadge oem={grp.oem} showName />
+                  <div className="font-display tabular-nums mt-2 text-[34px] font-bold leading-none" style={{ color: "var(--sx-ink)" }}>
+                    {grp.riders.length}
+                  </div>
+                  <div className="sx-kicker mt-1">
+                    {grp.c450} in 450SX · {grp.c250} in 250SX
+                  </div>
+                </div>
+                {grp.moves > 0 ? <Pill tone="blue">{grp.moves} new</Pill> : <Pill tone="neutral">Stable</Pill>}
+              </div>
+
+              <div className="mt-4 space-y-1.5">
+                {grp.riders.map((r) => {
+                  const move = formatMoveBadge(r);
+                  return (
+                    <div
+                      key={r.rider_id}
+                      className="flex items-center justify-between gap-2 rounded-[12px] px-2.5 py-2"
+                      style={{ background: "var(--sx-well)" }}
+                    >
+                      <div className="flex min-w-0 items-center gap-2">
+                        <NumberPlate
+                          number={r.number === "TBD" ? "?" : r.number}
+                          oem={r.oem}
+                          division={r.division === "250SX-TBD" ? "250SX-East" : r.division}
+                          size="xs"
+                        />
+                        <div className="min-w-0">
+                          <div className="truncate text-[12.5px] font-semibold" style={{ color: "var(--sx-ink)" }}>
+                            {r.name}
+                          </div>
+                          <div className="truncate text-[10.5px]" style={{ color: "var(--sx-ink-3)" }}>
+                            {r.team}
+                          </div>
+                        </div>
+                      </div>
+                      <span
+                        className="shrink-0 text-[10px] font-semibold"
+                        style={{ color: move ? "var(--sx-accent)" : "var(--sx-ink-3)" }}
+                      >
+                        {move ?? (r.division === "450SX" ? "450" : "250")}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+          ))}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div>

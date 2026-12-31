@@ -19,6 +19,7 @@ import {
   X,
 } from "lucide-react";
 
+import { PRESEASON_SEASON } from "../data/preseason2027";
 import type { Division } from "../data/types";
 import { applyThemeToDocument, useAppStore } from "../store/useAppStore";
 import { useAppData } from "./AppContext";
@@ -218,7 +219,10 @@ function CapsuleControls({ compact = false }: { compact?: boolean }) {
   const setDivision = useAppStore((s) => s.setDivision);
   const setCleanLapsOnly = useAppStore((s) => s.setCleanLapsOnly);
 
-  const seasons = manifest?.seasons ? [...manifest.seasons].reverse() : [2026];
+  const baseSeasons = manifest?.seasons ? [...manifest.seasons].reverse() : [2026];
+  const seasons = baseSeasons.includes(PRESEASON_SEASON)
+    ? baseSeasons
+    : [PRESEASON_SEASON, ...baseSeasons];
 
   return (
     <div
@@ -379,7 +383,11 @@ export function AppShell({
                 </h1>
                 <span className="sx-kicker tabular-nums">
                   {season} AMA Supercross
-                  {manifest?.provenance === "official" ? " · Official" : ""}
+                  {season === PRESEASON_SEASON
+                    ? " · Pre-Season"
+                    : manifest?.provenance === "official"
+                      ? " · Official"
+                      : ""}
                 </span>
               </div>
             </div>

@@ -8,9 +8,10 @@ import { RoundSpotlightCard } from "../components/overview/RoundSpotlightCard";
 import { RoundStrip } from "../components/overview/RoundStrip";
 import { ScheduleCard } from "../components/overview/ScheduleCard";
 import { StandingsLedgerCard } from "../components/overview/StandingsLedgerCard";
+import { PreSeasonPitBoard } from "../components/preseason/PreSeasonPitBoard";
+import { PRESEASON_SEASON } from "../data/preseason2027";
 import {
   buildRiderLedger,
-  buildTrajectory,
   computeMainHighlights,
   computeSpotlightData,
   findPointsPayingSession,
@@ -68,6 +69,10 @@ export function OverviewPage() {
   const [telemetry, setTelemetry] = useState<EventTelemetryBundle | null>(null);
 
   useEffect(() => {
+    if (season === PRESEASON_SEASON) {
+      setLoading(false);
+      return;
+    }
     let active = true;
     const cachedSt = getCachedStandings(season);
     const cachedAn = getCachedSeasonAnalytics(season);
@@ -136,7 +141,7 @@ export function OverviewPage() {
   }, [seasonEvents, selectedEventId]);
 
   useEffect(() => {
-    if (!activeEvent) {
+    if (season === PRESEASON_SEASON || !activeEvent) {
       setTelemetry(null);
       return;
     }
@@ -156,7 +161,7 @@ export function OverviewPage() {
     return () => {
       active = false;
     };
-  }, [activeEvent]);
+  }, [season, activeEvent]);
 
   const divSnap = useMemo(() => {
     const sub = standings.filter((r) => r.championship_division === division);
@@ -170,18 +175,6 @@ export function OverviewPage() {
 
   const leader = divSnap[0];
   const runnerUp = divSnap[1];
-
-  const trajectoryPoints = useMemo(
-    () =>
-      buildTrajectory(
-        standings,
-        seasonEvents,
-        division,
-        leader?.rider_id,
-        runnerUp?.rider_id,
-      ),
-    [standings, seasonEvents, division, leader?.rider_id, runnerUp?.rider_id],
-  );
 
   const ledgerEntries = useMemo(
     () =>
@@ -282,6 +275,10 @@ export function OverviewPage() {
   const handleHoverEvent = useCallback((eventId: string | null) => setHoveredEventId(eventId), []);
   const handleHoverRider = useCallback((riderId: string | null) => setHoveredRiderId(riderId), []);
 
+  if (season === PRESEASON_SEASON) {
+    return <PreSeasonPitBoard division={division} />;
+  }
+
   if (loading) {
     return (
       <div className="space-y-5">
@@ -381,11 +378,6 @@ export function OverviewPage() {
                 runnerUp={runnerUp}
                 bikeNumber={leaderMeta.bikeNumber}
                 avgFinish={leaderMeta.avgFinish}
-                points={trajectoryPoints}
-                selectedEventId={activeEvent?.event_id ?? null}
-                hoveredEventId={hoveredEventId}
-                onHoverEvent={handleHoverEvent}
-                onSelectEvent={handleSelectEvent}
                 onInspectRider={handleInspectRider}
               />
             ) : (

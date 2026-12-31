@@ -19,6 +19,8 @@ import { OemBadge } from "../components/identity/OemBadge";
 import { TickMeter } from "../components/identity/TickMeter";
 import { oemColorVar, shortLastName } from "../components/overview/overviewUtils";
 import { useChartTheme } from "../components/useChartTheme";
+import { PreSeasonEmptyState } from "../components/preseason/PreSeasonEmptyState";
+import { PRESEASON_SEASON } from "../data/preseason2027";
 import { getCachedEventTelemetry, getCachedSeasonResults, loadEventTelemetry } from "../data/loader";
 import type { Division, EventTelemetryBundle, LapChartTuple, ResultRow, SessionRow } from "../data/types";
 import { computeLapFlow, type LapFlowRow } from "../domain/telemetry";
@@ -341,6 +343,10 @@ export function LapChartPage() {
   const moverRes = biggestMover ? resById.get(biggestMover.rider_id) : undefined;
   const battleA = biggestBattle ? resById.get(biggestBattle.riderA) : undefined;
   const battleB = biggestBattle ? resById.get(biggestBattle.riderB) : undefined;
+
+  if (season === PRESEASON_SEASON) {
+    return <PreSeasonEmptyState feature="2027 Lap Chart" />;
+  }
 
   return (
     <div>

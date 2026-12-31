@@ -26,6 +26,8 @@ import {
   type RiderLedgerEntry,
 } from "../components/overview/overviewUtils";
 import { useChartTheme } from "../components/useChartTheme";
+import { PreSeasonEmptyState } from "../components/preseason/PreSeasonEmptyState";
+import { PRESEASON_SEASON } from "../data/preseason2027";
 import { getCachedSeasonResults, getCachedStandings, loadStandings } from "../data/loader";
 import type { ResultRow, StandingsRow } from "../data/types";
 import { useAppStore } from "../store/useAppStore";
@@ -485,6 +487,10 @@ export function StandingsPage() {
     ],
     [rounds, division, handleInspectRider],
   );
+
+  if (season === PRESEASON_SEASON) {
+    return <PreSeasonEmptyState feature="2027 Standings" />;
+  }
 
   return (
     <div>
