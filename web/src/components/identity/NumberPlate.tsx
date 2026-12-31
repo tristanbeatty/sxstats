@@ -1,13 +1,14 @@
 import type { Division } from "../../data/types";
 import { oemColorVar } from "../overview/overviewUtils";
 
-export type PlateSize = "xs" | "sm" | "md" | "lg";
+export type PlateSize = "xs" | "sm" | "md" | "lg" | "xl";
 
 const SIZE_MAP: Record<PlateSize, { w: number; h: number; font: number }> = {
   xs: { w: 30, h: 25, font: 19 },
   sm: { w: 42, h: 35, font: 25 },
   md: { w: 50, h: 41, font: 29 },
   lg: { w: 58, h: 48, font: 33 },
+  xl: { w: 78, h: 64, font: 36 },
 };
 
 /**

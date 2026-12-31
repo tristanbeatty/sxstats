@@ -123,12 +123,20 @@ const LedgerRow = memo(function LedgerRow({
               aria-label={title}
               onMouseEnter={() => onHoverEvent(dot.eventId)}
               onClick={() => onSelectEvent(dot.eventId)}
-              className="h-[7px] w-[7px] shrink-0 cursor-pointer rounded-full"
+              className={
+                dot.tier === "win"
+                  ? "h-[8.5px] w-[8.5px] shrink-0 cursor-pointer rounded-full"
+                  : "h-[7px] w-[7px] shrink-0 cursor-pointer rounded-full"
+              }
               style={{
                 background: tierColorVar(dot.tier, dot.position),
                 boxShadow:
-                  dot.tier === "empty" ? "inset 0 0 0 1px var(--sx-divider-soft)" : undefined,
-                transform: isLinkedHover ? "scale(1.5)" : "scale(1)",
+                  dot.tier === "win"
+                    ? "0 0 8px var(--sx-tier-win-glow)"
+                    : dot.tier === "empty"
+                      ? "inset 0 0 0 1.2px var(--sx-tier-empty-ring)"
+                      : undefined,
+                transform: isLinkedHover ? "scale(1.45)" : "scale(1)",
                 outline: dot.isSelected
                   ? "1.5px solid var(--sx-tier-ring)"
                   : isLinkedHover
@@ -168,11 +176,19 @@ const LedgerRow = memo(function LedgerRow({
             type="button"
             aria-label={`R${dot.roundNumber} P${dot.position ?? "none"}`}
             onClick={() => onSelectEvent(dot.eventId)}
-            className="h-[6px] w-[6px] shrink-0 rounded-full"
+            className={
+              dot.tier === "win"
+                ? "h-[7.5px] w-[7.5px] shrink-0 rounded-full"
+                : "h-[6px] w-[6px] shrink-0 rounded-full"
+            }
             style={{
               background: tierColorVar(dot.tier, dot.position),
               boxShadow:
-                dot.tier === "empty" ? "inset 0 0 0 1px var(--sx-divider-soft)" : undefined,
+                dot.tier === "win"
+                  ? "0 0 6px var(--sx-tier-win-glow)"
+                  : dot.tier === "empty"
+                    ? "inset 0 0 0 1.1px var(--sx-tier-empty-ring)"
+                    : undefined,
               outline: dot.isSelected ? "1.5px solid var(--sx-tier-ring)" : "none",
               outlineOffset: "1px",
             }}
@@ -236,11 +252,19 @@ export const StandingsLedgerCard = memo(function StandingsLedgerCard({
               style={{ color: "var(--sx-ink-3)" }}
             >
               <span
-                className="h-2 w-2 rounded-full"
+                className={
+                  item.tier === "win"
+                    ? "h-[8.5px] w-[8.5px] rounded-full"
+                    : "h-2 w-2 rounded-full"
+                }
                 style={{
                   background: tierColorVar(item.tier, item.samplePos),
                   boxShadow:
-                    item.tier === "empty" ? "inset 0 0 0 1px var(--sx-divider-soft)" : undefined,
+                    item.tier === "win"
+                      ? "0 0 7px var(--sx-tier-win-glow)"
+                      : item.tier === "empty"
+                        ? "inset 0 0 0 1.2px var(--sx-tier-empty-ring)"
+                        : undefined,
                 }}
               />
               {item.label}

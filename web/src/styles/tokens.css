@@ -58,17 +58,19 @@ html[data-theme="light"] {
   --sx-meter-secondary: #3b63a8;
   --sx-meter-idle: rgba(17, 19, 24, 0.11);
 
-  /* Dot-matrix season form tiers (W=Green, P2-3=Blue, T5=Purple, DNF=Red, P6+=fading grey) */
-  --sx-tier-win: #16a34a;
-  --sx-tier-podium: #2563eb;
-  --sx-tier-top5: #7c3aed;
-  --sx-tier-top10: #6b7280;
-  --sx-tier-mid: #9aa3b2;
-  --sx-tier-grey-strong: #4b5563;
-  --sx-tier-grey-floor: #bfc6d2;
+  /* Dot-matrix season form tiers (Makita teal intensity ramp + red DNF + hollow DNS outline) */
+  --sx-tier-win: #00a8b5;
+  --sx-tier-win-glow: rgba(0, 168, 181, 0.42);
+  --sx-tier-podium: #007d8c;
+  --sx-tier-top5: #559da6;
+  --sx-tier-top10: #525d6d;
+  --sx-tier-mid: #8d97a6;
+  --sx-tier-grey-strong: #525d6d;
+  --sx-tier-grey-floor: #bcc6d3;
   --sx-tier-dnf: #dc2626;
-  --sx-tier-empty: rgba(17, 19, 24, 0.08);
-  --sx-tier-ring: rgba(17, 19, 24, 0.48);
+  --sx-tier-empty: transparent;
+  --sx-tier-empty-ring: rgba(17, 19, 24, 0.2);
+  --sx-tier-ring: rgba(17, 19, 24, 0.52);
 
   /* Editorial semantic accents */
   --sx-accent: #1d4ed8;
@@ -222,17 +224,19 @@ html[data-theme="dark"] {
   --sx-meter-secondary: #8fb0f2;
   --sx-meter-idle: rgba(245, 247, 250, 0.12);
 
-  /* Dot-matrix season form tiers (W=Green, P2-3=Blue, T5=Purple, DNF=Red, P6+=fading grey) */
-  --sx-tier-win: #22c55e;
-  --sx-tier-podium: #3b82f6;
-  --sx-tier-top5: #a855f7;
-  --sx-tier-top10: #8b93a3;
-  --sx-tier-mid: #5b6373;
-  --sx-tier-grey-strong: #9ca3af;
-  --sx-tier-grey-floor: #3f4654;
+  /* Dot-matrix season form tiers (Makita teal intensity ramp + red DNF + hollow DNS outline) */
+  --sx-tier-win: #1fd1de;
+  --sx-tier-win-glow: rgba(31, 209, 222, 0.52);
+  --sx-tier-podium: #0098a8;
+  --sx-tier-top5: #3f7c86;
+  --sx-tier-top10: #8f9aae;
+  --sx-tier-mid: #5a6375;
+  --sx-tier-grey-strong: #8f9aae;
+  --sx-tier-grey-floor: #3c4352;
   --sx-tier-dnf: #ef4444;
-  --sx-tier-empty: rgba(245, 247, 250, 0.075);
-  --sx-tier-ring: rgba(245, 247, 250, 0.58);
+  --sx-tier-empty: transparent;
+  --sx-tier-empty-ring: rgba(245, 247, 250, 0.2);
+  --sx-tier-ring: rgba(245, 247, 250, 0.62);
 
   /* Editorial semantic accents */
   --sx-accent: #7ea6f8;

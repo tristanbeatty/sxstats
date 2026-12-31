@@ -261,28 +261,28 @@ export const TourMapCard = memo(function TourMapCard({
               >
                 {isRepeat ? `${stop.events.length}x` : primaryEvent.round_number}
               </text>
-              {/* Crisp floating city code tag on active/hovered pin */}
+              {/* Crisp floating city code tag on active/hovered pin (sized for ~0.65x SVG scale) */}
               {isSelected || isHovered ? (
-                <g transform={`translate(0, ${-radius - 13})`}>
+                <g transform={`translate(0, ${-radius - 18})`}>
                   <rect
-                    x="-23"
-                    y="-11"
-                    width="46"
-                    height="17"
-                    rx="8.5"
+                    x="-32"
+                    y="-15"
+                    width="64"
+                    height="24"
+                    rx="12"
                     style={{
                       fill: "var(--sx-tooltip-bg)",
                     }}
                   />
                   <text
-                    y="1"
+                    y="1.5"
                     textAnchor="middle"
-                    fontSize="9.5"
+                    fontSize="13.5"
                     fontWeight="700"
                     letterSpacing="0.06em"
                     style={{
                       fill: "var(--sx-tooltip-ink)",
-                      fontFamily: "var(--sx-font-mono)",
+                      fontFamily: "var(--sx-font)",
                     }}
                   >
                     {stop.stadium.shortCode}

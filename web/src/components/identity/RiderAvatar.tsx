@@ -14,6 +14,7 @@ const AVATAR_PX: Record<PlateSize, number> = {
   sm: 36,
   md: 42,
   lg: 50,
+  xl: 64,
 };
 
 /**

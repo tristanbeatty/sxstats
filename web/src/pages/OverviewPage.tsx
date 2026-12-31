@@ -3,7 +3,7 @@ import { motion } from "motion/react";
 
 import { useAppData } from "../components/AppContext";
 import { EmptyState, SkeletonCard } from "../components/Primitives";
-import { PointsTrajectoryCard } from "../components/overview/PointsTrajectoryCard";
+import { LeaderShowcaseCard } from "../components/overview/LeaderShowcaseCard";
 import { RoundSpotlightCard } from "../components/overview/RoundSpotlightCard";
 import { RoundStrip } from "../components/overview/RoundStrip";
 import { ScheduleCard } from "../components/overview/ScheduleCard";
@@ -61,7 +61,7 @@ export function OverviewPage() {
       ),
   );
 
-  const [heroView, setHeroView] = useState<"trajectory" | "map">("trajectory");
+  const [heroView, setHeroView] = useState<"leader" | "map">("leader");
   const [selectedEventId, setSelectedEventId] = useState<string | null>(null);
   const [hoveredEventId, setHoveredEventId] = useState<string | null>(null);
   const [hoveredRiderId, setHoveredRiderId] = useState<string | null>(null);
@@ -183,36 +183,6 @@ export function OverviewPage() {
     [standings, seasonEvents, division, leader?.rider_id, runnerUp?.rider_id],
   );
 
-  const riderSeriesMap = useMemo(() => {
-    const out = new Map<string, (number | null)[]>();
-    if (!trajectoryPoints.length) return out;
-    const nested = new Map<string, Map<number, number>>();
-    for (const r of standings) {
-      if (r.championship_division !== division) continue;
-      let m = nested.get(r.rider_id);
-      if (!m) {
-        m = new Map<number, number>();
-        nested.set(r.rider_id, m);
-      }
-      m.set(r.round_number, r.cumulative_points);
-    }
-    for (const entry of divSnap) {
-      const m = nested.get(entry.rider_id);
-      if (m) {
-        out.set(
-          entry.rider_id,
-          trajectoryPoints.map((pt) => m.get(pt.roundNumber) ?? null),
-        );
-      }
-    }
-    return out;
-  }, [standings, division, divSnap, trajectoryPoints]);
-
-  const hoveredRider = useMemo(() => {
-    if (!hoveredRiderId) return null;
-    return divSnap.find((r) => r.rider_id === hoveredRiderId) ?? null;
-  }, [divSnap, hoveredRiderId]);
-
   const ledgerEntries = useMemo(
     () =>
       buildRiderLedger(
@@ -226,6 +196,27 @@ export function OverviewPage() {
       ),
     [divSnap, seasonEvents, seasonSessions, results, overview?.riders, division, activeEvent],
   );
+
+  // Leader's bike number & avg finish in active division points-paying mains
+  const leaderMeta = useMemo(() => {
+    if (!leader) return { bikeNumber: "1", avgFinish: "—" };
+    const bikeNumber = ledgerEntries[0]?.bikeNumber ?? "1";
+    const payingIds = new Set(
+      seasonSessions
+        .filter((s) => s.is_points_paying && s.championship_division === division)
+        .map((s) => s.session_id),
+    );
+    const mains = results.filter(
+      (r) =>
+        r.rider_id === leader.rider_id &&
+        payingIds.has(r.session_id) &&
+        r.status.toUpperCase() === "FIN",
+    );
+    const avgFinish = mains.length
+      ? `P${(mains.reduce((sum, r) => sum + r.position, 0) / mains.length).toFixed(1)}`
+      : "—";
+    return { bikeNumber, avgFinish };
+  }, [leader, ledgerEntries, seasonSessions, division, results]);
 
   const { session: activeSession, isFallbackDivision } = useMemo(() => {
     if (!activeEvent) return { session: null, isFallbackDivision: false };
@@ -297,8 +288,8 @@ export function OverviewPage() {
         <SkeletonCard height={68} />
         <div className="grid gap-6 lg:grid-cols-[1.22fr_0.98fr]">
           <div className="space-y-5">
-            <SkeletonCard height={290} />
-            <SkeletonCard height={420} />
+            <SkeletonCard height={220} />
+            <SkeletonCard height={460} />
           </div>
           <SkeletonCard height={640} />
         </div>
@@ -323,7 +314,7 @@ export function OverviewPage() {
     >
       {(
         [
-          { id: "trajectory", label: "Trajectory" },
+          { id: "leader", label: "Leader" },
           { id: "map", label: "Tour Map" },
         ] as const
       ).map((opt) => {
@@ -372,29 +363,30 @@ export function OverviewPage() {
       />
 
       <div className="grid items-start gap-6 xl:grid-cols-[1.22fr_0.98fr]">
-        {/* Paired Left Column: Trajectory + Standings OR Tour Map + Schedule */}
+        {/* Paired Left Column: Red Plate Leader + Standings OR Tour Map + Schedule */}
         <div className="min-w-0 space-y-6">
           <div>
             <div className="mb-2 flex items-center justify-between gap-3 px-1">
               <span className="sx-kicker">
-                {season} {division} · {heroView === "map" ? "Tour Map & Schedule" : "Points & Standings"}
+                {season} {division} ·{" "}
+                {heroView === "map" ? "Tour Map & Schedule" : "Leader & Standings"}
               </span>
               {heroToggle}
             </div>
 
-            {heroView === "trajectory" ? (
-              <PointsTrajectoryCard
-                season={season}
+            {heroView === "leader" ? (
+              <LeaderShowcaseCard
                 division={division}
                 leader={leader}
                 runnerUp={runnerUp}
+                bikeNumber={leaderMeta.bikeNumber}
+                avgFinish={leaderMeta.avgFinish}
                 points={trajectoryPoints}
                 selectedEventId={activeEvent?.event_id ?? null}
                 hoveredEventId={hoveredEventId}
-                hoveredRider={hoveredRider}
-                riderSeriesMap={riderSeriesMap}
                 onHoverEvent={handleHoverEvent}
                 onSelectEvent={handleSelectEvent}
+                onInspectRider={handleInspectRider}
               />
             ) : (
               <Suspense
@@ -418,7 +410,7 @@ export function OverviewPage() {
             )}
           </div>
 
-          {heroView === "trajectory" ? (
+          {heroView === "leader" ? (
             <StandingsLedgerCard
               division={division}
               entries={ledgerEntries}
